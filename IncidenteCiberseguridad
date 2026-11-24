@@ -2,68 +2,6 @@ INFORME SOBRE INCIDENTE DE CIBERSEGURIDAD
 
 Trabajo práctico: Gestión de un incidente de ciberseguridad
 
-
-----Ejemplo----
-
-1. Descripción del caso
-Una empresa de aproximadamente 100 empleados ha sufrido un incidente de ciberseguridad.
-
-Varios trabajadores han recibido un correo electrónico aparentemente enviado por el departamento de Recursos Humanos. Uno de ellos ha abierto un documento adjunto y ejecutado un archivo malicioso.
-
-Posteriormente, el departamento de informática ha detectado conexiones sospechosas hacia direcciones IP externas, alertas del antivirus e intentos de acceso a carpetas compartidas. Existe la sospecha de que se hayan podido extraer datos personales de clientes.
-
-La empresa no dispone de un procedimiento formal de prevención ni de respuesta ante incidentes.
-
-Tu misión será actuar como responsable del equipo de ciberseguridad y elaborar un plan para investigar, gestionar y resolver el incidente.
-
-2. Actividades
-1. Prevención y concienciación
-Identificar los principales riesgos y amenazas.
-Establecer normas de seguridad para los puestos de trabajo.
-Diseñar un plan de formación y concienciación para los empleados.
-Crear un cartel sobre phishing y una guía de buenas prácticas.
-Explicar la utilidad del cifrado simétrico y asimétrico, las funciones hash, los certificados digitales, las firmas electrónicas, las PKI y Diffie-Hellman.
-2. Detección y auditoría
-Clasificar el incidente y determinar su gravedad.
-Identificar qué sistemas y servicios pueden estar afectados.
-Indicar qué herramientas utilizarías para detectar y monitorizar la amenaza.
-Explicar qué registros consultarías (antivirus, firewall, sistema operativo y tráfico de red).
-Investigar las direcciones IP y dominios sospechosos mediante técnicas OSINT.
-Elaborar una ficha de registro del incidente.
-3. Investigación y análisis
-Identificar las evidencias que sería necesario recopilar.
-Explicar cómo preservarías su integridad.
-Investigar el correo electrónico y el archivo malicioso.
-Analizar las conexiones sospechosas.
-Explicar cómo documentarías la cadena de custodia.
-Calcular el hash SHA-256 de un archivo y explicar su utilidad.
-4. Respuesta y recuperación
-Diseñar un procedimiento de actuación que contemple:
-
-Aislamiento de los equipos afectados.
-Bloqueo de conexiones maliciosas.
-Revocación de credenciales comprometidas.
-Eliminación de la amenaza.
-Recuperación de los sistemas y servicios.
-Medidas para evitar nuevos incidentes.
-Explicar cómo aplicarías los principios de anticipación, resistencia, recuperación y evolución de la ciberresiliencia.
-
-5. Notificación y organismos de respuesta
-Elaborar un modelo de comunicación interna del incidente.
-Explicar cuándo sería necesario notificar una brecha de datos personales a la AEPD.
-Identificar los organismos CERT/CSIRT y describir sus funciones.
-Investigar al menos dos equipos de respuesta nacionales o internacionales a los que podría recurrir la empresa.
-6. Simulación
-Preparar una breve simulación de una reunión del equipo de respuesta ante incidentes.
-
-Durante la simulación se introducirán nuevas circunstancias:
-
-Se descubre otro equipo infectado.
-Aparecen indicios de extracción de información.
-El atacante mantiene acceso a la infraestructura.
-La dirección solicita recuperar los servicios inmediatamente.
-El grupo deberá justificar sus decisiones y explicar cómo actuaría ante cada situación.
-
 3. Entrega
 Se entregará un documento técnico en formato PDF que incluya:
 
@@ -90,6 +28,9 @@ Objetivo: demostrar que sabes prevenir, detectar, investigar, gestionar y docume
 
 ------
 
+
+
+
 Caso: Filtración de datos de una app por acceso indevido a la base de datos
 ¿Como pasó? Accedio tras estar filtrada la contraseña en el código de la aplicación y no estar filtrado en un .env
             Un usuario que desarrollaba BACKEND dejó sin cifrar el usuario y contraseña que sigue inicia sesión en el servidor donde se almacena
@@ -107,98 +48,662 @@ Consecuencia:
 
 ------
 
-Esquema inicial: Informe de incidente de ciberseguridad
-Trabajo práctico: Gestión de un incidente de ciberseguridad. Caso: filtración de datos por acceso indebido a la base de datos.
-Supuestos del escenario
-• Empresa: pyme de unos 100 empleados con una tienda online (app de pedidos con backend propio) y MariaDB.
-• Exposición: repositorio público de GitHub con tres datos escritos en el código: la ruta (host o endpoint) en la nube donde está alojada la BD, y el usuario y la contraseña de acceso a esa BD. No se filtran credenciales de GitHub. Los datos van sin .env. Se asume porque encaja con el entregable en GitHub; puede cambiarse.
-• Detección: picos anómalos de tráfico y de consultas a la BD, que marca un script propio de monitorización (ver la ampliación al final).
-• Acciones del atacante: modificación y borrado de datos. La exfiltración no está confirmada al inicio.
-• Copias de seguridad: existen, pero están desactualizadas y sin probar.
-• Logs disponibles: binary log activado, log de errores y de conexiones, y firewall perimetral con registros básicos, más los registros de conexión del proveedor cloud. El general log estaba desactivado y no había auditoría.
-• Por qué esta elección de logs: el binlog permite reconstruir los UPDATE y DELETE y hacer recuperación a un punto en el tiempo. Sin general log no se pueden demostrar las lecturas, así que la exfiltración queda como duda. Eso justifica tratar el caso como brecha por prudencia y da juego a la simulación.
-• Laboratorio: MariaDB instalada en local en Windows con el binlog activado, scripts en Python y PowerShell, sin Docker ni máquinas virtuales. Los comandos SQL ejecutados desde el cliente mysql hacen de "atacante".
-Portada e índice
-Qué redactaremos: portada con título, nombre, curso y fecha, e índice numerado con paginación. Se genera al final, cuando los apartados estén cerrados.
-0. Introducción, caso y supuestos
-Qué redactaremos: una página con la empresa ficticia (tienda online de unos 100 empleados), su arquitectura (app, MariaDB en la nube y repositorio público), la cronología resumida del incidente y los supuestos de este esquema. Fija el escenario para que los seis apartados sean coherentes.
-1. Prevención y concienciación (15 %)
-Qué redactaremos: por qué ocurrió (secretos en el código, sin revisión ni escaneo), las normas y el plan de formación que lo evitan, el cartel y la guía de gestión de secretos, y una explicación de cada concepto criptográfico ligada al caso. Como prueba, un hook pre-commit con gitleaks que bloquea una contraseña en un commit, con capturas.
-• 1.1 Riesgos y amenazas: secretos en código, falta de revisión, permisos excesivos de la cuenta de BD.
-• 1.2 Normas de seguridad para puestos y desarrollo: .env + .gitignore, gestor de secretos, mínimo privilegio, revisión de código.
-• 1.3 Plan de formación y concienciación.
-• 1.4 Cartel sobre gestión de secretos y guía de buenas prácticas.
-• 1.5 Criptografía aplicada al caso: cifrado simétrico y asimétrico, funciones hash (contraseñas de usuarios), certificados digitales, firma electrónica, PKI y Diffie-Hellman (TLS a la BD).
-• Práctica: hook pre-commit con gitleaks.
-2. Detección y auditoría (20 %)
-Qué redactaremos: la clasificación de gravedad con su justificación (datos personales, integridad y disponibilidad), los sistemas afectados, las herramientas y logs que usaríamos y la ficha de registro del incidente rellenada. Como prueba, el script de detección sobre la actividad simulada de la BD local (cómo funciona y cómo se interpreta su listado), un escaneo con gitleaks o trufflehog del repositorio y la consulta OSINT de una IP sospechosa, con capturas.
-• 2.1 Clasificación y gravedad (RGPD, integridad y disponibilidad).
-• 2.2 Sistemas y servicios afectados: BD en la nube, proveedor cloud, app, repositorio y cuenta de BD comprometida.
-• 2.3 Herramientas y método de detección: script sencillo en Python que se conecta a la BD con su dirección y credenciales de acceso y muestra en la consola la actividad de cada día, marcando los días que se salen de lo normal.
-• 2.4 Registros a consultar: binlog, errores, firewall, logs del proveedor cloud (conexiones y reglas de red), sistema operativo y tráfico de red.
-• 2.5 OSINT de IP y dominios (AbuseIPDB, VirusTotal, Shodan).
-• 2.6 Ficha de registro del incidente.
-• Práctica: script de detección sobre la actividad simulada (ver la ampliación al final), gitleaks/trufflehog sobre el repositorio y consulta OSINT.
-3. Investigación y análisis (20 %)
-Qué redactaremos: qué evidencias se recogen y en qué orden, cómo se protege su integridad y la cadena de custodia en forma de tabla. Reconstruimos la línea temporal a partir del día que marca el detector: cuándo se subió la contraseña (historial de Git), cuándo entró el atacante y qué cambió (binlog). Como prueba, el SHA-256 de las evidencias con Get-FileHash, comandos de git log y mysqlbinlog, y una captura de tráfico.
-• 3.1 Evidencias y preservación de su integridad.
-• 3.2 Análisis del commit con la contraseña (equivale al correo y al archivo malicioso del ejemplo): cuándo se subió y cuánto estuvo expuesto.
-• 3.3 Análisis de conexiones sospechosas y del binlog (mysqlbinlog) para reconstruir los cambios.
-• 3.4 Cadena de custodia.
-• 3.5 SHA-256 de un archivo y su utilidad.
-• Práctica: git log, mysqlbinlog, Get-FileHash, Wireshark, sobre el día que marca el detector.
-4. Respuesta y recuperación (20 %)
-Qué redactaremos: el procedimiento de actuación paso a paso: aislar la BD y restringir su acceso de red, rotar credenciales, eliminar puertas traseras y limpiar el historial de Git, restaurar y reconciliar pedidos, y medidas preventivas. Cerramos con los cuatro principios de ciberresiliencia aplicados al caso. Como prueba, la restauración de la copia más el binlog en el laboratorio.
-• 4.1 Aislamiento de la BD y bloqueo de IP: restringir el acceso de red con una lista de IP permitidas, cerrar el endpoint público y revocar el acceso.
-• 4.2 Revocación y rotación de credenciales.
-• 4.3 Eliminación de la amenaza: puertas traseras, cuentas ocultas, limpieza del historial de Git.
-• 4.4 Recuperación: copia antigua más binlog (point-in-time recovery) y reconciliación de pedidos.
-• 4.5 Medidas para evitar nuevos incidentes.
-• 4.6 Ciberresiliencia: anticipación, resistencia, recuperación y evolución.
-• Práctica: restauración en el laboratorio.
-5. Notificación y organismos de respuesta (15 %)
-Qué redactaremos: el modelo de comunicación interna, el razonamiento sobre si notificar a la AEPD en 72 horas y a los afectados (con la duda de la exfiltración), y una ficha comparativa de dos CERT/CSIRT con sus funciones y cómo contactarlos. Los datos de los CERT los comprobaremos con una búsqueda.
-• 5.1 Modelo de comunicación interna.
-• 5.2 Cuándo notificar a la AEPD (72 h, art. 33 RGPD) y a los afectados (art. 34), con la decisión razonada ante la exfiltración dudosa.
-• 5.3 CERT/CSIRT y sus funciones.
-• 5.4 Dos equipos de respuesta, por ejemplo INCIBE-CERT y CCN-CERT, o CERT-EU.
-6. Simulación y defensa (10 %)
-Qué redactaremos: el guion de la reunión del equipo de respuesta con CISO, DBA, desarrollo, legal/DPO y dirección. Los cuatro imprevistos entran como giros del guion y cada uno termina con la decisión tomada y su justificación.
-• Guion de reunión con roles: CISO, DBA, desarrollo, legal/DPO y dirección.
-• Cuatro imprevistos adaptados: otro servidor con las mismas credenciales, indicios de extracción, puerta trasera activa y dirección que pide reabrir ya.
-• Decisiones justificadas en cada uno.
-7. Conclusiones, herramientas, resultados y fuentes
-Qué redactaremos: las lecciones aprendidas, una tabla con las herramientas utilizadas y sus resultados, y la lista de fuentes consultadas.
-Anexos
-Qué incluiremos: las capturas numeradas de cada práctica y el esquema de carpetas del repositorio de GitHub (scripts, datos simulados y evidencias), junto con el PDF final.
-• Capturas de pantalla de las pruebas prácticas.
-• Estructura del repositorio de GitHub.
-Puntos abiertos
-• Datos concretos de los CERT (comprobarlos con una búsqueda para que estén actualizados).
-• Fecha y hora ficticias de la línea temporal del incidente.
-Ampliación: script de monitorización
-Un script en Python se conecta a la base de datos con su dirección, usuario y contraseña y muestra en la consola una lista con la actividad de cada día, marcando los días que se salen de lo normal. Con él demostramos, de forma ficticia pero práctica, cómo nos damos cuenta del incidente.
-Qué hace
-1.  Lee los datos de acceso. Pide la dirección de la BD, el usuario y la contraseña. Se leen de un fichero .env, que no se sube al repositorio, o se pasan como argumentos.
-2.  Se conecta y consulta. Se conecta a la MariaDB local y lee la tabla registro_actividad del laboratorio, donde cada fila guarda la fecha, la hora, el usuario, la IP y el tipo de operación (SELECT, INSERT, UPDATE o DELETE).
-3.  Agrupa por día. Cuenta las operaciones de cada tipo y las IP distintas de cada día.
-4.  Muestra el listado. Lo imprime en la consola y marca los días anómalos.
-Para la prueba se rellena la tabla con unos 30 días de actividad normal y, un día concreto, se ejecutan comandos SQL de "ataque": muchos DELETE y UPDATE, desde otra IP y de madrugada.
-Ejemplo de salida
+# Informe de incidente de ciberseguridad
+
+*Gestión de un incidente: filtración de datos por acceso indebido a la base de datos*
+
+**Autor/a:** [Nombre y apellidos] · **Curso:** [Curso] · **Fecha de entrega:** [Fecha]
+
+## Índice
+
+- [0. Introducción, caso y supuestos](#0-introducción-caso-y-supuestos)
+- [1. Prevención y concienciación (15 %)](#1-prevención-y-concienciación-15-)
+- [2. Detección y auditoría (20 %)](#2-detección-y-auditoría-20-)
+- [3. Investigación y análisis (20 %)](#3-investigación-y-análisis-20-)
+- [4. Respuesta y recuperación (20 %)](#4-respuesta-y-recuperación-20-)
+- [5. Notificación y organismos de respuesta (15 %)](#5-notificación-y-organismos-de-respuesta-15-)
+- [6. Simulación y defensa (10 %)](#6-simulación-y-defensa-10-)
+- [7. Conclusiones, herramientas, resultados y fuentes](#7-conclusiones-herramientas-resultados-y-fuentes)
+- [Anexos](#anexos)
+
+## 0. Introducción, caso y supuestos
+
+### 0.1 La empresa y su arquitectura
+
+Mercado Norte S.L. es una pyme ficticia de unos 60 empleados que vende productos por internet. Su negocio depende de una aplicación de pedidos con backend propio que guarda clientes, productos y pedidos en una base de datos MariaDB alojada en un proveedor cloud. El código de la aplicación se mantiene en un repositorio de GitHub que, por un error de configuración, es público.
+
+| Componente | Descripción |
+|---|---|
+| Aplicación de pedidos | Frontend web y backend propio que atiende las compras de los clientes |
+| Base de datos | MariaDB en la nube, con las tablas de clientes, productos y pedidos |
+| Repositorio | GitHub, visibilidad pública |
+| Cuenta de BD de la aplicación | Un único usuario con permisos amplios (lectura, escritura y borrado) |
+| Monitorización | Script propio en Python que resume la actividad diaria de la BD |
+| Copias de seguridad | Existen, pero están desactualizadas y nunca se han probado |
+
+### 0.2 Cronología resumida del incidente
+
+Las fechas y horas son ficticias y sirven para dar coherencia a todo el informe.
+
+| Fecha y hora | Hecho |
+|---|---|
+| 05/10/2026, 18:40 | Un desarrollador sube al repositorio público un fichero con la dirección de la BD, el usuario y la contraseña escritos en el código |
+| 16/10/2026, 02:47 | Un atacante se conecta a la BD desde una IP desconocida usando esas credenciales |
+| 16/10/2026, 02:47 a 04:20 | Ejecuta un volumen anómalo de UPDATE y DELETE sobre las tablas de pedidos y clientes |
+| 16/10/2026, 09:15 | El script de monitorización marca el día como anómalo y se declara el incidente |
+| 16/10/2026, 09:40 | Se constituye el equipo de respuesta y empieza la contención |
+| 19/10/2026, 09:15 | Vence el plazo de 72 horas del artículo 33 del RGPD, contado desde la constancia de la brecha |
+
+El repositorio estuvo expuesto unos 11 días antes del acceso. En ese tiempo cualquiera pudo copiar las credenciales; los bots que rastrean GitHub las suelen localizar en minutos.
+
+### 0.3 Supuestos del escenario
+
+- **Exposición.** El repositorio público contiene tres datos escritos en el código: la ruta (host o endpoint) de la BD en la nube, el usuario y la contraseña. El fichero que los contiene no debió subirse nunca.
+- **Detección.** Picos anómalos de tráfico y de consultas que marca el script propio de monitorización.
+- **Acciones del atacante.** Modificación y borrado de datos. La exfiltración no está confirmada al inicio.
+- **Copias de seguridad.** Existen, pero están desactualizadas y sin probar.
+- **Logs disponibles.** Binary log activado, log de errores y de conexiones, firewall perimetral con registros básicos y registros de conexión del proveedor cloud. El general log estaba desactivado y no había auditoría.
+- **Por qué esta elección de logs.** El binlog permite reconstruir los UPDATE y DELETE y hacer recuperación a un punto en el tiempo. Sin general log no se pueden demostrar las lecturas, así que la exfiltración queda como duda. Eso justifica tratar el caso como brecha por prudencia y da juego a la simulación.
+
+### 0.4 Alcance y limitaciones del laboratorio
+
+La parte práctica se hace con una MariaDB instalada en local en Windows, con el binlog activado, y con scripts en Python y PowerShell, sin Docker ni máquinas virtuales. Los comandos SQL lanzados desde el cliente `mysql` hacen de atacante. Este laboratorio representa a la BD en la nube. Hay diferencias que conviene tener presentes:
+
+- Los registros del proveedor cloud y del firewall perimetral se describen, pero no se generan en el laboratorio.
+- La tabla `registro_actividad`, de la que se alimenta el script, es un recurso del laboratorio. En un entorno real esa información vendría de un plugin de auditoría (como `server_audit` de MariaDB) o del general log. El binlog no registra los SELECT.
+- Los datos son simulados: se demuestra el método, no el rendimiento en un entorno real.
+
+## 1. Prevención y concienciación (15 %)
+
+### 1.1 Riesgos y amenazas
+
+El incidente nace de una cadena de fallos, no de uno solo:
+
+- **Secretos en el código.** Host, usuario y contraseña escritos en un fichero versionado. Todo lo que se sube a Git queda en el historial, aunque se borre después.
+- **Repositorio público.** Hace que el error sea visible para cualquiera, y para los bots que buscan credenciales de forma automática.
+- **Falta de revisión de código y de escaneo de secretos.** Nadie revisó el commit y no había ninguna herramienta que lo bloqueara.
+- **Permisos excesivos de la cuenta de BD.** La aplicación usaba un usuario con capacidad de borrar y modificar todo. Una cuenta con mínimo privilegio habría limitado el daño.
+- **BD accesible desde internet.** El endpoint aceptaba conexiones desde cualquier IP, sin lista de direcciones permitidas.
+- **Copias de seguridad sin probar.** Convierten un incidente de integridad en un problema de recuperación mucho mayor.
+- **Sin auditoría de lecturas.** Impide saber si hubo exfiltración.
+
+La causa raíz es de proceso y de cultura (falta de normas y de formación), no solo técnica.
+
+### 1.2 Normas de seguridad para puestos y desarrollo
+
+1. **Ningún secreto en el código.** Las credenciales se leen de variables de entorno.
+2. **`.env` + `.gitignore` desde el primer commit.** El `.env` real nunca se sube; se versiona un `.env.example` con los nombres de las variables y sin valores.
+3. **Gestor de secretos en producción.** Variables inyectadas desde el hosting o un gestor de secretos (por ejemplo AWS Secrets Manager, Azure Key Vault o HashiCorp Vault), con control de acceso y rotación.
+4. **Mínimo privilegio.** La cuenta de la aplicación solo tiene los permisos que necesita, y no puede alterar la estructura de la BD ni gestionar usuarios.
+5. **Credenciales distintas por entorno.** Las de desarrollo no sirven en producción.
+6. **Revisión de código obligatoria** mediante pull request antes de fusionar en la rama principal.
+7. **Escaneo automático de secretos**: hook pre-commit local con gitleaks y escaneo en el CI.
+8. **Repositorios privados por defecto.** Hacer público un repositorio requiere aprobación.
+9. **BD fuera de internet.** Acceso solo desde IP permitidas, con TLS obligatorio.
+10. **Auditoría activada** (plugin de auditoría o general log) y logs enviados a un sistema externo.
+11. **Copias de seguridad** automáticas, con prueba de restauración periódica.
+
+### 1.3 Plan de formación y concienciación
+
+| Destinatarios | Contenido | Formato y frecuencia |
+|---|---|---|
+| Todo el personal (60 personas) | Contraseñas, phishing, qué es un dato personal, cómo y a quién comunicar una incidencia | Sesión de 1 hora al incorporarse y recordatorio anual |
+| Desarrollo | Gestión de secretos, `.env`, gitleaks, mínimo privilegio, revisión de código segura | Taller práctico de 3 horas, con repaso semestral |
+| Administración de sistemas y BD | Hardening de MariaDB, listas de IP, auditoría, copias y restauración | Taller técnico y simulacro anual de restauración |
+| Dirección | Obligaciones del RGPD, notificación de brechas, coste de un incidente | Sesión ejecutiva anual |
+
+Complementos: una campaña de carteles, simulacros de incidente (como el del apartado 6) y una medición de resultados: número de secretos detectados por el escáner y tiempo medio de comunicación de una incidencia.
+
+### 1.4 Cartel y guía de buenas prácticas sobre secretos
+
+**Cartel (para la sala de desarrollo)**
+
+> **Un secreto en el código es un secreto de todos.**
+> 1. Las contraseñas viven en `.env`, nunca en el código.
+> 2. Comprueba que `.env` está en `.gitignore` antes de tu primer commit.
+> 3. Si subes un secreto por error: **avisa y cámbialo**. Borrarlo no basta.
+> 4. Si dudas, deja que gitleaks revise el commit.
+
+**Guía de buenas prácticas (resumen)**
+
+- *Antes de empezar:* crear `.gitignore` con `.env` y `.env.example` con las variables vacías.
+- *Durante el desarrollo:* leer los secretos con `os.environ` o una librería como `python-dotenv`. Nunca poner credenciales en el frontend: lo que descarga el navegador es visible.
+- *Antes de subir:* pasar el hook pre-commit y revisar el `git diff`.
+- *Si ocurre un fallo:* rotar la credencial de inmediato, avisar al responsable de seguridad y, después, limpiar el historial.
+
+### 1.5 Criptografía aplicada al caso
+
+| Concepto | Qué es | Aplicación en el caso |
+|---|---|---|
+| Cifrado simétrico (por ejemplo AES) | Una misma clave cifra y descifra; es rápido | Protege los datos en reposo (disco de la BD, copias de seguridad) y el tráfico una vez establecida la sesión TLS. Habría cifrado las copias que se guardan |
+| Cifrado asimétrico (por ejemplo RSA, curvas elípticas) | Par de claves, pública y privada | Autentica al servidor de BD y permite intercambiar claves de forma segura al abrir la conexión |
+| Función hash (por ejemplo bcrypt, Argon2, SHA-256) | Resumen de longitud fija, irreversible | Las contraseñas de los clientes deben guardarse como hash con sal y algoritmo lento, de modo que una filtración de la tabla de usuarios no revele las contraseñas. SHA-256 se usa también para comprobar la integridad de las evidencias |
+| Certificado digital | Vincula una clave pública con una identidad, firmado por una autoridad | El certificado del servidor MariaDB permite al cliente comprobar que se conecta a la BD real y no a un impostor |
+| Firma electrónica | Prueba la autoría e integridad con la clave privada | Firmar los commits y las evidencias del informe asegura quién las produjo y que no se han alterado |
+| PKI | Infraestructura de autoridades, certificados y revocación | Gestiona los certificados de la BD y de la aplicación, incluida su revocación si se comprometen |
+| Diffie-Hellman | Acuerdo de claves sobre un canal inseguro | Es la base del intercambio de claves efímeras en TLS hacia la BD, que da secreto perfecto hacia adelante: capturar tráfico hoy no permite descifrarlo mañana |
+
+Idea clave: la criptografía no habría evitado este incidente, porque el atacante tenía credenciales válidas. Sí habría reducido el daño (copias cifradas, contraseñas de clientes con hash) y habría protegido el canal (TLS).
+
+### Práctica 1: hook pre-commit con gitleaks
+
+**Objetivo.** Demostrar que un commit con una contraseña queda bloqueado antes de entrar en el historial.
+
+**Pasos**
+
+1. Instalar gitleaks en Windows y crear un repositorio de prueba (`git init`).
+2. Añadir el hook `.git/hooks/pre-commit` con el contenido `gitleaks protect --staged --verbose`.
+3. Crear un fichero `config_demo.py` con una línea de prueba del tipo `DB_PASSWORD = "contraseña-de-prueba"` (datos ficticios).
+4. Ejecutar `git add` y `git commit`.
+5. Comprobar que el commit se bloquea y que gitleaks indica el fichero, la línea y la regla activada.
+6. Mover el secreto a un `.env` ignorado por Git, repetir el commit y comprobar que ahora pasa.
+
+**Capturas a incluir:** commit bloqueado (Captura 1) y commit correcto tras la corrección (Captura 2).
+
+## 2. Detección y auditoría (20 %)
+
+### 2.1 Clasificación y gravedad
+
+Se clasifica el incidente como **grave**, y se trata como **brecha de seguridad de datos personales** por prudencia, porque afecta a las tres dimensiones de la tríada CIA:
+
+| Dimensión | Afectación | Justificación |
+|---|---|---|
+| Confidencialidad | Posible, no confirmada | El atacante accedió con credenciales válidas a tablas con datos personales (nombre, dirección, correo, historial de pedidos). Sin general log no se pueden demostrar las lecturas |
+| Integridad | Confirmada | Modificación de registros con UPDATE |
+| Disponibilidad | Confirmada | Borrado de registros de pedidos y clientes que interrumpe la operativa |
+
+Según el RGPD, una brecha incluye la destrucción, pérdida, alteración o acceso no autorizado a datos personales (art. 4.12). Que haya dudas sobre la exfiltración no excluye la brecha: la integridad y la disponibilidad ya están comprometidas. El riesgo para los afectados se valora como **probable**, por el tipo de datos y por haber un tercero con acceso no autorizado durante horas.
+
+### 2.2 Sistemas y servicios afectados
+
+| Sistema | Afectación |
+|---|---|
+| Base de datos MariaDB en la nube | Acceso no autorizado, datos modificados y borrados |
+| Proveedor cloud | Registros de conexión útiles como evidencia; reglas de red deficientes |
+| Aplicación de pedidos | Datos inconsistentes y posible caída o errores de servicio |
+| Repositorio de GitHub | Origen de la exposición; el historial contiene el secreto |
+| Cuenta de BD de la aplicación | Comprometida; debe revocarse y rotarse |
+| Otros servicios con las mismas credenciales | A comprobar (ver imprevisto 1 del apartado 6) |
+
+### 2.3 Herramientas y método de detección
+
+Se usa un **script sencillo en Python** (`monitor.py`) que se conecta a la BD con su dirección y credenciales y muestra en la consola la actividad de cada día, marcando los días que se salen de lo normal.
+
+**Cómo funciona**
+
+1. **Lee los datos de acceso** de un fichero `.env` que no se sube al repositorio, o de argumentos de línea de comandos.
+2. **Se conecta y consulta** la tabla `registro_actividad` del laboratorio, donde cada fila guarda fecha, hora, usuario, IP y tipo de operación (SELECT, INSERT, UPDATE o DELETE).
+3. **Agrupa por día**, contando las operaciones de cada tipo y las IP distintas.
+4. **Imprime el listado** y marca los días anómalos.
+
+**Regla de detección.** Un día se marca si el total de operaciones, o las de un tipo (sobre todo DELETE y UPDATE), supera en más de tres veces la media de los demás días. Es sencilla y fácil de explicar.
+
+**Justificación del factor 3.** Un factor bajo (2) detecta más ataques pero marca días normales con picos legítimos, por ejemplo campañas de venta (falsos positivos). Uno alto (5) casi no da falsas alarmas pero puede dejar pasar ataques moderados o lentos (falsos negativos). El 3 es un equilibrio razonable. Se prueba con 2, 3 y 5:
+
+| Factor | Días normales marcados por error | ¿Detecta el día del ataque? |
+|---|---|---|
+| 2 | *(a completar con la prueba)* | *(a completar)* |
+| 3 | *(a completar)* | *(a completar)* |
+| 5 | *(a completar)* | *(a completar)* |
+
+**Ejemplo de salida (valores ilustrativos)**
+
+```
 FECHA        SELECT  INSERT  UPDATE  DELETE  IPs  ESTADO
 2026-10-14      212      35      18       2    3  normal
 2026-10-15      198      41      22       1    3  normal
 2026-10-16      305      38     480     910    4  <<< ANOMALÍA
-Los valores son de ejemplo; los reales saldrán de la prueba en el laboratorio.
-Regla de detección
-Un día se marca si el total de operaciones, o las de un tipo (sobre todo DELETE y UPDATE), supera en más de tres veces la media de los demás días. Es una regla sencilla y fácil de explicar. En la memoria se justifica por qué se elige el factor 3 y se prueba también con 2 y con 5 para ver cuántos días normales se marcan por error.
-Limitaciones
-• Solo ve lo que queda en la tabla de actividad: con el general log desactivado, las lecturas silenciosas (exfiltración) no se detectan.
-• Un atacante lento, que reparta el borrado en varios días, puede quedar por debajo del umbral.
-• Los datos son simulados, así que se demuestra el método, no el rendimiento en un entorno real.
-Archivos en el repositorio
-• monitor.py: el script.
-• sql/: creación y relleno de la tabla de prueba, y comandos del ataque simulado.
-• .env.example: plantilla con las variables sin valores reales; el .env verdadero queda fuera del repositorio.
-• evidencias/: capturas de la consola y SHA-256 de los resultados.
+```
+
+**Limitaciones**
+
+- Solo ve lo que queda en la tabla de actividad: con el general log desactivado, las lecturas silenciosas (exfiltración) no se detectan.
+- Un atacante lento, que reparta el borrado en varios días, puede quedar por debajo del umbral.
+- Los datos son simulados.
+
+### 2.4 Registros a consultar
+
+| Registro | Qué aporta | Limitación en el caso |
+|---|---|---|
+| Binary log de MariaDB | Reconstrucción de INSERT, UPDATE y DELETE y recuperación a un punto en el tiempo | No contiene los SELECT. Si el atacante tuvo privilegios, pudo purgarlo |
+| Log de errores | Intentos fallidos, caídas, errores de autenticación | Información parcial |
+| Log de conexiones | Quién se conectó, desde qué IP y cuándo | Clave para identificar la IP del atacante |
+| Firewall perimetral | Tráfico entrante y saliente | Registros básicos, sin contenido |
+| Logs del proveedor cloud | Conexiones y cambios en reglas de red | Dependen de la retención contratada |
+| Registros del sistema operativo | Procesos, usuarios, tareas programadas | Útiles para buscar puertas traseras |
+| Tráfico de red (captura) | Volumen y destinos, posible exfiltración | Con TLS no se ve el contenido |
+
+La ausencia del general log y de auditoría es una carencia en sí misma: por eso la exfiltración queda como duda.
+
+### 2.5 OSINT de IP y dominios
+
+Se consulta la IP desde la que se conectó el atacante (en el laboratorio, una IP ficticia, por ejemplo 203.0.113.45, rango reservado para documentación) en fuentes abiertas:
+
+- **AbuseIPDB:** reputación y reportes previos de abuso.
+- **VirusTotal:** detecciones por motores y relaciones con dominios o ficheros.
+- **Shodan:** servicios expuestos, país y proveedor de alojamiento.
+
+Los resultados se interpretan con cautela: una IP puede ser de una VPN o un proxy, así que sirve como indicio, no como identificación del autor.
+
+### 2.6 Ficha de registro del incidente
+
+| Campo | Valor |
+|---|---|
+| Identificador | INC-2026-001 |
+| Fecha y hora de detección | 16/10/2026, 09:15 |
+| Detectado por | Script de monitorización (`monitor.py`) |
+| Tipo | Acceso no autorizado a BD con credenciales expuestas; borrado y modificación de datos |
+| Gravedad | Grave |
+| Dimensiones afectadas | Integridad, disponibilidad y, posiblemente, confidencialidad |
+| Datos personales implicados | Sí (clientes y pedidos) |
+| Sistemas afectados | BD MariaDB cloud, aplicación, cuenta de BD, repositorio |
+| Vector de entrada | Credenciales publicadas en repositorio público |
+| IP origen | 203.0.113.45 (ficticia) |
+| Estado | En contención |
+| Responsable | CISO |
+| Notificación a AEPD | En valoración; plazo hasta el 19/10/2026, 09:15 |
+
+### Práctica 2: detección, escaneo y OSINT
+
+1. Crear la tabla `registro_actividad` y rellenarla con unos 30 días de actividad normal (script de `sql/`).
+2. Ejecutar los comandos del ataque simulado en un día concreto: muchos DELETE y UPDATE, desde otra IP y de madrugada.
+3. Ejecutar `monitor.py` y capturar el listado con el día marcado (Captura 3). Repetir con los factores 2 y 5 para completar la tabla del apartado 2.3.
+4. Ejecutar gitleaks o trufflehog sobre el repositorio y capturar los hallazgos (Captura 4).
+5. Consultar la IP ficticia en AbuseIPDB, VirusTotal y Shodan y capturar los resultados (Captura 5).
+
+## 3. Investigación y análisis (20 %)
+
+### 3.1 Evidencias y preservación de su integridad
+
+Se recogen primero las evidencias más volátiles o más fáciles de perder, y se trabaja siempre sobre copias, nunca sobre los originales.
+
+| Orden | Evidencia | Origen | Por qué en ese orden |
+|---|---|---|---|
+| 1 | Conexiones activas y lista de procesos de la BD (`SHOW PROCESSLIST`) | Servidor MariaDB | Desaparece al cerrar sesiones o reiniciar |
+| 2 | Logs del proveedor cloud y del firewall | Consola cloud y firewall | Tienen retención limitada y pueden rotar |
+| 3 | Binary logs (`binlog.*`) | Servidor MariaDB | El atacante con privilegios podría purgarlos; hay que copiarlos antes de actuar |
+| 4 | Log de errores y de conexiones | Servidor MariaDB | Identifican IP y horas de acceso |
+| 5 | Historial del repositorio (clon completo con `git clone --mirror`) | GitHub | Puede reescribirse al limpiar el historial, así que se preserva antes |
+| 6 | Copias de seguridad existentes | Almacenamiento de copias | Base de la restauración |
+| 7 | Captura de tráfico de red | Equipo de análisis | Complementa la reconstrucción |
+
+**Protección de la integridad**
+
+- Se calcula el **SHA-256** de cada evidencia en el momento de recogerla y se guarda en un fichero aparte.
+- Se trabaja sobre copias de solo lectura y los originales quedan custodiados.
+- Se anota quién, cuándo, cómo y dónde se obtuvo cada pieza.
+- Se usa una referencia horaria única (UTC o la hora local indicada) en todos los registros.
+
+### 3.2 Análisis del commit con la contraseña
+
+Este análisis equivale al del correo o del archivo malicioso en un incidente de otro tipo: es el origen del problema. Busca responder a tres preguntas: qué se subió, cuándo y durante cuánto tiempo estuvo expuesto.
+
+1. **Localizar el commit.** Con `git log -S"DB_PASSWORD" --all --format="%h %an %ad %s" --date=iso` se listan los commits en los que aparece o desaparece esa cadena. Resultado esperado en el caso: commit del 05/10/2026, 18:40.
+2. **Ver el contenido.** `git show <hash>` muestra el fichero con host, usuario y contraseña.
+3. **Calcular la exposición.** Desde el 05/10/2026, 18:40 (subida) hasta la retirada del acceso público el 16/10/2026 (contención): unos 11 días. Se comprueba también si hubo forks o clones, que prolongan la exposición aunque se borre el original.
+4. **Identificar el origen.** Autor del commit y rama, para entender el fallo de proceso (sin señalar culpables: el objetivo es corregir el sistema).
+5. **Comprobar el alcance.** Se ejecuta gitleaks o trufflehog sobre todo el historial por si hay más secretos.
+
+Conclusión: la contraseña debe considerarse comprometida desde el momento de la subida, con independencia de cuándo se usara.
+
+### 3.3 Análisis de conexiones sospechosas y del binlog
+
+**Conexiones.** Se cruzan el log de conexiones de MariaDB, el firewall y los logs del proveedor cloud para localizar accesos con el usuario de la aplicación desde IP que no son las del servidor de la app. En el caso: conexión a las 02:47 del 16/10/2026 desde 203.0.113.45 (IP ficticia), fuera del patrón habitual.
+
+**Binlog.** Se acota el intervalo marcado por el detector y se vuelcan los eventos a un fichero de evidencia:
+
+```
+mysqlbinlog --start-datetime="2026-10-16 02:30:00" --stop-datetime="2026-10-16 04:30:00" --base64-output=decode-rows -vv binlog.000012 > evidencias/binlog_extracto.sql
+```
+
+Del extracto se obtiene: tablas afectadas, número de filas modificadas y borradas, usuario y momento de cada operación, y las posiciones de inicio y fin del ataque (necesarias para la recuperación del apartado 4.4).
+
+**Limitaciones que se deben señalar**
+
+- El binlog no recoge los SELECT: no puede demostrar ni descartar la exfiltración.
+- Con privilegios amplios, el atacante podría haber ejecutado `PURGE BINARY LOGS` o desactivado el registro. Se comprueban huecos en la numeración y en las fechas de los ficheros. La buena práctica es enviar los logs a un sistema externo.
+- Un volumen alto de datos salientes en la captura de red o en los logs cloud sería un indicio de exfiltración, pero con TLS no se ve el contenido.
+
+### 3.4 Cadena de custodia
+
+| N.º | Evidencia | Recogida por | Fecha y hora | Origen | SHA-256 | Almacenamiento | Traspasos |
+|---|---|---|---|---|---|---|---|
+| E-01 | Binlog 000012 | DBA | 16/10/2026, 10:05 | Servidor MariaDB | *(hash del laboratorio)* | Carpeta `evidencias/`, solo lectura | DBA → CISO |
+| E-02 | Extracto del binlog | DBA | 16/10/2026, 10:30 | Derivado de E-01 | *(hash)* | `evidencias/` | CISO |
+| E-03 | Log de errores y conexiones | DBA | 16/10/2026, 10:20 | Servidor MariaDB | *(hash)* | `evidencias/` | CISO |
+| E-04 | Clon espejo del repositorio | Desarrollo | 16/10/2026, 10:45 | GitHub | *(hash del paquete)* | `evidencias/` | Desarrollo → CISO |
+| E-05 | Captura de tráfico | CISO | 16/10/2026, 11:10 | Equipo de análisis | *(hash)* | `evidencias/` | CISO |
+| E-06 | Logs del proveedor cloud | CISO | 16/10/2026, 11:30 | Consola cloud | *(hash)* | `evidencias/` | CISO → Legal |
+
+Los hashes se completarán con los valores reales calculados en el laboratorio.
+
+### 3.5 SHA-256 de un archivo y su utilidad
+
+SHA-256 es una función hash que produce un resumen de 256 bits. Cualquier cambio, aunque sea de un bit, genera un hash completamente distinto, y no se puede reconstruir el fichero a partir del hash. Por eso sirve para:
+
+- **Demostrar integridad:** si el hash recalculado coincide con el registrado, la evidencia no se ha alterado.
+- **Sustentar la cadena de custodia** y su validez ante terceros.
+- **Verificar copias de seguridad** y descargas.
+
+En Windows: `Get-FileHash -Algorithm SHA256 .\evidencias\binlog_extracto.sql`.
+
+### Práctica 3: evidencias y línea temporal
+
+1. Ejecutar `git log` con `-S` sobre el repositorio de laboratorio y capturar el commit de la contraseña simulada (Captura 6).
+2. Ejecutar `mysqlbinlog` acotado al día que marca el detector y capturar el extracto con los DELETE y UPDATE (Captura 7).
+3. Calcular el SHA-256 de todas las evidencias con `Get-FileHash` y guardarlo en un fichero (Captura 8).
+4. Capturar tráfico con Wireshark durante el ataque simulado (filtro `tcp.port == 3306`) (Captura 9).
+5. Redactar la línea temporal definitiva con las horas reales del laboratorio.
+
+## 4. Respuesta y recuperación (20 %)
+
+### 4.0 Orden de actuación
+
+El orden importa. Si se restaura antes de preservar, se destruyen pruebas; si se rotan credenciales sin cerrar la red, el atacante puede seguir dentro por otras vías. Secuencia adoptada:
+
+1. Contener (aislar la BD y cortar el acceso).
+2. Preservar evidencias (apartado 3).
+3. Rotar y revocar credenciales.
+4. Erradicar (puertas traseras, historial de Git).
+5. Restaurar y reconciliar.
+6. Verificar y vigilar.
+7. Aplicar medidas preventivas y cerrar el incidente.
+
+### 4.1 Aislamiento de la BD y bloqueo de IP
+
+- Restringir el acceso de red con una **lista de IP permitidas** (solo el servidor de la aplicación y la red de administración).
+- Bloquear la IP atacante en el firewall y en las reglas del proveedor cloud, sabiendo que es solo una medida complementaria: el atacante puede cambiar de IP.
+- Cerrar el endpoint público o ponerlo detrás de una red privada o VPN.
+- Revocar el acceso de la cuenta comprometida y cerrar las sesiones abiertas (`KILL` de conexiones).
+- Poner la aplicación en modo mantenimiento si es necesario para evitar más escrituras sobre datos dañados.
+
+### 4.2 Revocación y rotación de credenciales
+
+- Cambiar la contraseña del usuario de la BD y, mejor, crear un usuario nuevo con permisos mínimos (sin `DROP`, `ALTER`, `GRANT`, `FILE` ni `SUPER`) y eliminar el anterior.
+- Rotar también el resto de secretos que pudieran estar en el repositorio o compartir credenciales (otros servidores, claves de API, tokens).
+- Mover los nuevos secretos a variables de entorno o a un gestor de secretos, y nunca volver a escribirlos en el código.
+- Forzar el cierre de sesiones de la aplicación y, si hubo posible lectura de datos, valorar el restablecimiento de contraseñas de los clientes.
+
+### 4.3 Eliminación de la amenaza
+
+- **Puertas traseras.** Revisar usuarios de BD (`SELECT user, host FROM mysql.user`), permisos concedidos, eventos programados (`SHOW EVENTS`), disparadores, procedimientos almacenados y funciones definidas por el usuario. Revisar tareas programadas, cuentas y claves SSH en el servidor.
+- **Cuentas ocultas.** Eliminar usuarios no reconocidos y comparar con un inventario de cuentas legítimas.
+- **Limpieza del historial de Git.** Reescribir el historial con `git filter-repo` (o BFG) para eliminar el fichero, forzar el push y pedir a GitHub que limpie las cachés. Aun así, la contraseña se da por comprometida para siempre, porque pueden existir forks, clones y copias: lo que realmente cierra el problema es la rotación.
+- **Revisión del código** para eliminar otros secretos y añadir gitleaks al CI y como hook.
+
+### 4.4 Recuperación: copia antigua más binlog
+
+La copia de seguridad está desactualizada, así que se aplica una **recuperación a un punto en el tiempo** (point-in-time recovery):
+
+1. Restaurar la copia completa en un servidor limpio (nunca sobre el original, que es evidencia).
+2. Reaplicar el binlog desde el instante de la copia hasta justo antes de la primera operación maliciosa (02:47 del 16/10/2026), usando posición o fecha de parada:
+
+```
+mysqlbinlog --start-position=<fin_de_la_copia> --stop-datetime="2026-10-16 02:46:59" binlog.000011 binlog.000012 | mysql -u admin -p
+```
+
+3. Verificar la integridad (recuento de filas por tabla, claves foráneas, pedidos huérfanos).
+4. **Reconciliar los pedidos** realizados entre las 02:47 y la contención (09:40), que no estarán en la BD restaurada: se recuperan del extracto del binlog (descartando las operaciones del atacante), de los correos de confirmación, de la pasarela de pago y del log de la aplicación.
+5. Poner la aplicación en producción con las credenciales nuevas y vigilancia reforzada.
+
+Limitación: si el atacante purgó el binlog, la recuperación llega solo hasta la copia, y los datos posteriores deben reconstruirse a mano.
+
+### 4.5 Medidas para evitar nuevos incidentes
+
+| Medida | Efecto |
+|---|---|
+| Gestor de secretos y `.env` fuera de Git | Elimina la causa raíz |
+| gitleaks en hook pre-commit y en CI | Bloquea secretos antes de que lleguen al repositorio |
+| Repositorios privados y protección de ramas | Reduce la exposición y obliga a revisión |
+| Usuario de BD con mínimo privilegio | Limita el daño si se filtra |
+| BD en red privada, lista de IP y TLS | El endpoint ya no es alcanzable desde internet |
+| MFA y cuentas separadas para administración | Evita el uso de una sola credencial para todo |
+| Auditoría activada (`server_audit` o general log) y logs enviados fuera | Permite saber si hubo lecturas y evita que el atacante borre rastros |
+| Copias automáticas, cifradas y con prueba de restauración periódica | Garantiza una recuperación rápida y completa |
+| Alertas automáticas del monitor (no solo revisión manual) | Reduce el tiempo de detección |
+| Formación y simulacros | Cambia el comportamiento del equipo |
+
+### 4.6 Ciberresiliencia
+
+| Principio | Aplicación al caso |
+|---|---|
+| **Anticipación** | Inventario de secretos, escáner en el CI, análisis de riesgos, simulacros. Habría detectado el secreto antes de publicarse |
+| **Resistencia** | Mínimo privilegio, red privada, lista de IP, TLS y MFA. Habrían impedido o limitado el acceso con la credencial filtrada |
+| **Recuperación** | Copias frescas y probadas, binlog para recuperación a un punto en el tiempo, procedimiento de restauración documentado. Reducen el tiempo y la pérdida de datos |
+| **Evolución** | Lecciones aprendidas, cambios de proceso y normas, métricas y revisión periódica para no repetir el fallo |
+
+### Práctica 4: restauración en el laboratorio
+
+1. Hacer una copia (`mysqldump`) antes del ataque simulado; después generar actividad normal y ejecutar el ataque.
+2. Anotar la posición del binlog al hacer la copia y la hora del primer comando de ataque.
+3. Restaurar la copia en una base de datos nueva.
+4. Reaplicar el binlog hasta justo antes del ataque con `mysqlbinlog` (Captura 10).
+5. Comparar recuentos de filas antes y después y documentar qué se recupera y qué queda por reconciliar (Captura 11).
+
+## 5. Notificación y organismos de respuesta (15 %)
+
+### 5.1 Modelo de comunicación interna
+
+La información sobre el incidente se limita a quien necesita conocerla, y toda comunicación queda registrada en la ficha INC-2026-001.
+
+| Qué | Quién comunica | A quién | Cuándo | Canal |
+|---|---|---|---|---|
+| Alerta inicial del monitor | Sistema o DBA | CISO | Inmediato | Llamada y correo corporativo |
+| Constitución del equipo de respuesta | CISO | DBA, desarrollo, legal/DPO, dirección | En menos de 30 minutos | Reunión y canal privado de incidentes |
+| Informe de situación | CISO | Dirección y legal/DPO | Cada 2 horas durante la contención y después a diario | Correo cifrado o reunión breve |
+| Comunicación al personal | Dirección con apoyo del CISO | Plantilla de 60 personas | Tras la contención | Correo corporativo, sin detalles técnicos |
+| Atención a clientes y prensa | Portavoz designado por dirección | Clientes y medios | Solo con aprobación de legal/DPO | Texto previamente aprobado |
+
+Reglas: un único portavoz externo, no usar el correo o los sistemas posiblemente comprometidos para coordinar la respuesta (se usa un canal alternativo), y no especular: solo se comunica lo comprobado, indicando qué está pendiente de confirmar.
+
+### 5.2 Notificación a la AEPD y a los afectados
+
+**Marco legal**
+
+- **Art. 33 RGPD:** el responsable debe notificar la brecha a la autoridad de control (AEPD) sin dilación indebida y, si es posible, en un máximo de **72 horas** desde que tuvo constancia de ella, salvo que sea improbable que suponga un riesgo para los derechos y libertades de las personas. Si no se dispone de toda la información, se puede notificar por fases. Toda brecha debe documentarse, se notifique o no.
+- **Art. 34 RGPD:** si es probable que la brecha entrañe un **alto riesgo**, hay que comunicarla también a los afectados, en lenguaje claro.
+
+**Cómputo del plazo.** Las 72 horas empiezan cuando la empresa tiene constancia razonable de la brecha, es decir, en la detección del 16/10/2026 a las 09:15, no cuando se subió el commit. El límite es el 19/10/2026 a las 09:15.
+
+**Supuestos adicionales para valorar el riesgo.** La tienda guarda nombre, dirección, correo, teléfono e historial de pedidos; las contraseñas de clientes están almacenadas con hash y sal; los pagos se gestionan en una pasarela externa, de modo que la BD no contiene datos de tarjeta.
+
+**Decisión sobre la AEPD: se notifica.**
+
+- La brecha de integridad y disponibilidad es confirmada, con acceso no autorizado a datos personales.
+- No se puede descartar la exfiltración (sin auditoría de lecturas), y ante la duda el criterio prudente es notificar. No notificar exige poder demostrar que el riesgo es improbable, y aquí no se puede.
+- Se presenta una primera notificación dentro del plazo, con la información disponible (naturaleza de la brecha, categorías y número aproximado de afectados, consecuencias probables, medidas adoptadas) y se amplía después por fases a medida que avance la investigación.
+
+**Decisión sobre los afectados (art. 34): comunicación preparada, condicionada a la confirmación de lectura de datos.**
+
+- Hoy no hay prueba de exfiltración y los datos expuestos, aunque personales, no incluyen categorías especiales, credenciales en claro ni datos bancarios. El riesgo es relevante pero no se considera, con lo conocido, un alto riesgo acreditado.
+- Se deja redactado el aviso para enviarlo de inmediato si aparece cualquier indicio de extracción (por ejemplo, un volumen saliente anómalo o datos aparecidos en foros), y se revisa la decisión cada 24 horas.
+- Con independencia del art. 34, se contacta con los clientes cuyos pedidos se hayan visto afectados por el borrado o la modificación, por razones operativas y de transparencia.
+- Si la AEPD lo requiere, la comunicación a afectados se hará sin objeciones.
+
+Esta decisión se registra con su justificación y fecha, como exige el principio de responsabilidad proactiva. También se valora presentar una denuncia ante las Fuerzas y Cuerpos de Seguridad del Estado.
+
+### 5.3 CERT/CSIRT y sus funciones
+
+Un CERT o CSIRT es un equipo especializado en responder a incidentes de ciberseguridad. Sus funciones habituales son:
+
+- Recibir y analizar las notificaciones de incidentes y clasificarlas.
+- Asesorar y apoyar técnicamente en la contención, la erradicación y la recuperación.
+- Coordinar con otros equipos, proveedores y autoridades, incluidas las fuerzas de seguridad.
+- Emitir alertas, avisos de vulnerabilidades y buenas prácticas.
+- Difundir inteligencia sobre amenazas y apoyar la concienciación.
+
+Son un apoyo y un facilitador: no sustituyen al equipo técnico de la empresa afectada.
+
+### 5.4 Dos equipos de respuesta
+
+Datos comprobados en las webs oficiales en noviembre de 2026; conviene volver a verificarlos antes de entregar el trabajo.
+
+| | **INCIBE-CERT** | **CCN-CERT** |
+|---|---|---|
+| Organismo | Instituto Nacional de Ciberseguridad (INCIBE) | Centro Criptológico Nacional (CCN), dependiente del CNI |
+| Ámbito | CERT de referencia para ciudadanos y entidades de derecho privado en España | CERT gubernamental nacional: sector público, sistemas clasificados y empresas u organizaciones de interés estratégico |
+| Funciones principales | Soporte técnico ante incidentes, coordinación con proveedores de Internet, otros CERT y fuerzas de seguridad, avisos y recursos de concienciación | Gestión de ciberincidentes del sector público, alerta temprana (SAT), guías CCN-STIC, herramientas y formación |
+| Cómo contactar | Correo incidencias@incibe-cert.es, formulario web, línea gratuita 017, WhatsApp 900 116 117 y Telegram @INCIBE017. Dispone de claves públicas PGP para cifrar la información enviada | A través de su web (sección de notificación de incidentes y contacto) o de los correos info@ccn-cert.cni.es y sat@ccn-cert.cni.es |
+| ¿Es el que corresponde a Mercado Norte? | **Sí**: es una empresa privada. Para las entidades privadas no obligadas por normativa sectorial, la notificación es voluntaria pero muy recomendable | No directamente: solo si la empresa prestara servicios al sector público o fuera de interés estratégico |
+| Limitaciones | No tiene potestad para actuar sobre el incidente; asesora y facilita. En emergencias que requieran presencia policial se debe llamar al 112 | No está pensado para empresas privadas generales |
+
+En el caso, Mercado Norte contactaría con INCIBE-CERT para apoyo y coordinación, y con la AEPD para la notificación legal de la brecha. Son canales distintos con finalidades distintas.
+
+## 6. Simulación y defensa (10 %)
+
+**Contexto.** Son las 09:40 del 16/10/2026. El script de monitorización ha marcado el día anterior como anómalo. El CISO convoca la reunión del equipo de respuesta.
+
+**Participantes**
+
+| Rol | Responsabilidad en la reunión |
+|---|---|
+| CISO | Dirige la respuesta y decide las acciones de seguridad |
+| DBA | Estado de la BD, logs, copias y restauración |
+| Desarrollo | Código, repositorio, secretos y aplicación |
+| Legal/DPO | RGPD, notificaciones y riesgos legales |
+| Dirección | Decisiones de negocio y comunicación |
+
+### Escena 1: apertura y contención inicial
+
+**CISO:** El detector marca un pico de DELETE y UPDATE de madrugada desde una IP que no es la de la aplicación. Lo tratamos como un incidente de seguridad real. DBA, ¿qué vemos?
+
+**DBA:** Una conexión con el usuario de la aplicación a las 02:47 desde 203.0.113.45. En el binlog hay cientos de UPDATE y más de ochocientos DELETE sobre pedidos y clientes. Ese usuario puede borrar de todo.
+
+**Desarrollo:** Ese usuario y esa contraseña estaban en un fichero del repositorio. Lo hemos encontrado en un commit del 5 de octubre. El repositorio es público.
+
+**CISO:** Entonces la credencial está comprometida desde el 5. Primero contener: restringimos la BD a la IP del servidor de la app, cerramos el endpoint público y cerramos las sesiones del atacante. Antes de tocar nada, el DBA copia binlogs y logs y calcula el SHA-256.
+
+**Dirección:** ¿Cuánto tiempo estará caída la tienda?
+
+**CISO:** Lo mínimo posible, pero primero cerramos la puerta. Una tienda caída unas horas es recuperable; una BD que sigue abierta, no.
+
+### Escena 2: legal y datos personales
+
+**Legal/DPO:** Hay datos personales y el RGPD obliga a documentar la brecha. Las 72 horas corren desde la detección de esta mañana, así que tenemos hasta el lunes a las 09:15. ¿Sabemos si se han llevado datos?
+
+**DBA:** No podemos asegurarlo ni descartarlo. El general log estaba apagado y el binlog no registra lecturas.
+
+**Legal/DPO:** En caso de duda, se notifica. Preparo la primera notificación a la AEPD y la ampliaremos si hay novedades. Los afectados los decidimos más adelante, según lo que encontremos.
+
+### Giro 1: otro servidor usa las mismas credenciales
+
+**Desarrollo:** Dato importante: el servidor de pruebas y el de informes usan exactamente el mismo usuario y contraseña.
+
+**Decisión (CISO):** Se rotan de inmediato las credenciales en todos los servidores y se revisan sus logs de conexión; los sistemas con esa credencial se consideran comprometidos hasta demostrar lo contrario. Se hace un inventario de dónde se reutiliza cada secreto.
+
+**Justificación:** una credencial filtrada abre todas las puertas que abre. Limitar la rotación a la BD principal dejaría al atacante una vía alternativa. El coste de rotar es bajo frente al riesgo.
+
+### Giro 2: aparecen indicios de extracción de datos
+
+**DBA:** Los logs del proveedor cloud muestran un volumen de datos salientes muy superior al normal esa madrugada, hacia la misma IP.
+
+**Decisión (Legal/DPO con el CISO):** Se pasa a considerar la exfiltración como probable. Se actualiza la notificación a la AEPD con este indicio y se activa la comunicación a los afectados (art. 34), con un aviso claro: qué datos pueden estar afectados, qué medidas se han tomado y qué deben hacer (cambiar contraseñas, estar atentos a phishing). Se valora denuncia.
+
+**Justificación:** el volumen saliente, junto con el acceso total a las tablas, convierte un riesgo posible en un alto riesgo para los clientes. Retrasar el aviso les impediría protegerse, y el RGPD obliga a comunicar sin dilación.
+
+### Giro 3: se detecta una puerta trasera activa
+
+**DBA:** Hay un usuario de BD que no reconocemos, creado a las 03:05 con permisos amplios y acceso desde cualquier host, y un evento programado que lo recrea cada hora.
+
+**Decisión (CISO):** No se reabre nada. Se eliminan el evento y el usuario, se revisan todos los usuarios, disparadores, procedimientos y tareas programadas, y se vuelve a comprobar tras la limpieza. Si el DBA no puede garantizar la integridad del servidor, se reconstruye el servidor desde cero y se restaura sobre él.
+
+**Justificación:** mientras exista una puerta trasera, rotar la contraseña principal no sirve de nada: el atacante conserva acceso. Restaurar sobre un servidor que podría seguir comprometido desperdiciaría el esfuerzo.
+
+### Giro 4: dirección pide reabrir la tienda ya
+
+**Dirección:** Cada hora cerrados perdemos ventas. Quiero la tienda abierta ya.
+
+**Decisión (CISO, con aprobación de dirección):** No se reabre hasta cumplir una lista mínima de comprobación: acceso de red restringido, credenciales nuevas con mínimo privilegio, puerta trasera eliminada, datos restaurados y verificados, y monitorización reforzada. Se ofrece una reapertura por fases (catálogo consultable y pedidos manuales mientras se completa la restauración) y un plan de comunicación a clientes.
+
+**Justificación:** reabrir con el atacante todavía dentro o con datos incoherentes podría provocar un segundo incidente, con más pérdida de datos, más daño reputacional y mayor responsabilidad legal. La reapertura por fases da respuesta a la presión comercial sin asumir ese riesgo.
+
+### Cierre de la reunión
+
+**CISO:** Resumo: contención hecha, evidencias preservadas, rotación en todos los sistemas, notificación a la AEPD preparada, comunicación a afectados decidida según indicios, puerta trasera eliminada y reapertura condicionada a la lista de comprobación. Siguiente informe de situación a las 13:00. Quedan todos los acuerdos en la ficha del incidente.
+
+## 7. Conclusiones, herramientas, resultados y fuentes
+
+### 7.1 Lecciones aprendidas
+
+1. **La causa fue humana y de proceso.** Un secreto en el código y un repositorio público: sin normas claras, sin revisión y sin escáner, un solo despiste bastó para abrir la BD al mundo.
+2. **Ocultar la ruta no protege.** El endpoint de la BD era visible, y lo que falló fue el control de acceso: credenciales expuestas, sin lista de IP permitidas y con permisos excesivos.
+3. **Borrar el secreto no basta.** El historial de Git conserva todo, así que la rotación inmediata es la medida que realmente cierra el problema.
+4. **Lo que no se registra no se puede investigar.** Sin general log ni auditoría, la exfiltración queda como duda y obliga a actuar con la hipótesis más prudente.
+5. **Una copia sin probar no es una copia.** Desactualizada y sin verificar, alarga la recuperación y deja pérdida de datos.
+6. **El orden de la respuesta importa:** contener, preservar, rotar, erradicar y restaurar, en ese orden.
+7. **El mínimo privilegio reduce el daño.** Un usuario que no pudiera borrar o alterar la estructura habría limitado el incidente.
+8. **La detección rápida marca la diferencia**, aunque la regla del monitor sea sencilla y tenga limitaciones (atacante lento, ausencia de lecturas).
+9. **Preparar la comunicación con antelación** (interna, AEPD, afectados, CERT) evita improvisar bajo presión y cumplir los plazos.
+
+### 7.2 Herramientas utilizadas y resultados
+
+| Herramienta | Para qué se usó | Resultado (a completar con el laboratorio) |
+|---|---|---|
+| gitleaks (hook y escaneo) | Bloquear secretos en commits y buscarlos en el historial | Commit bloqueado; secreto detectado en el repositorio |
+| trufflehog (opcional) | Segundo escáner del historial | Coincidencia con gitleaks |
+| `monitor.py` (Python) | Detectar días anómalos de actividad | Día del ataque marcado; resultados con factores 2, 3 y 5 |
+| MariaDB y cliente `mysql` | Laboratorio y ataque simulado | Tabla de actividad y comandos de ataque |
+| `mysqlbinlog` | Reconstruir cambios y recuperación a un punto en el tiempo | Extracto con DELETE y UPDATE; BD restaurada |
+| `git log`, `git show` | Analizar el commit con la contraseña | Fecha y autor del commit; ventana de exposición |
+| `Get-FileHash` (PowerShell) | Calcular el SHA-256 de las evidencias | Hashes registrados en la cadena de custodia |
+| Wireshark | Captura de tráfico del ataque simulado | Tráfico al puerto 3306 desde la IP del atacante |
+| AbuseIPDB, VirusTotal, Shodan | OSINT de la IP sospechosa | Reputación y datos de la IP ficticia |
+| `mysqldump` | Copia de seguridad previa al ataque | Base para la restauración |
+
+### 7.3 Fuentes consultadas
+
+Pendiente de dar formato según la norma de citación que pida el curso, con fecha de consulta.
+
+- Reglamento (UE) 2016/679 (RGPD): artículos 4.12, 33 y 34.
+- Agencia Española de Protección de Datos (AEPD): guía para la gestión y notificación de brechas de datos personales.
+- INCIBE-CERT: secciones de respuesta a incidentes y reporte de incidentes (incibe.es).
+- CCN-CERT: sección de gestión y notificación de incidentes (ccn-cert.cni.es).
+- Documentación oficial de MariaDB: registro binario y `mysqlbinlog`.
+- Documentación de gitleaks y de Git (`git log`, `git filter-repo`).
+- NIST SP 800-61, guía de gestión de incidentes de seguridad informática.
+- NIST SP 800-160 vol. 2, ciberresiliencia.
+- OWASP, Secrets Management Cheat Sheet.
+- AbuseIPDB, VirusTotal y Shodan, para la consulta OSINT.
+
+## Anexos
+
+### Anexo A: capturas de pantalla de las pruebas prácticas
+
+| N.º | Contenido | Apartado |
+|---|---|---|
+| 1 | Commit bloqueado por el hook de gitleaks | 1 |
+| 2 | Commit correcto tras mover el secreto a `.env` | 1 |
+| 3 | Salida de `monitor.py` con el día anómalo marcado | 2 |
+| 4 | Resultado de gitleaks o trufflehog sobre el repositorio | 2 |
+| 5 | Consulta OSINT de la IP (AbuseIPDB, VirusTotal, Shodan) | 2 |
+| 6 | `git log -S` con el commit de la contraseña | 3 |
+| 7 | Extracto de `mysqlbinlog` del día del ataque | 3 |
+| 8 | SHA-256 de las evidencias con `Get-FileHash` | 3 |
+| 9 | Captura de tráfico en Wireshark | 3 |
+| 10 | Restauración de la copia y reaplicación del binlog | 4 |
+| 11 | Comparación de recuentos antes y después | 4 |
+
+### Anexo B: estructura del repositorio de GitHub
+
+```
+incidente-mercado-norte/
+├── README.md
+├── monitor.py
+├── .env.example
+├── .gitignore
+├── sql/
+│   ├── 01_crear_tablas.sql
+│   ├── 02_rellenar_actividad.sql
+│   └── 03_ataque_simulado.sql
+├── scripts/
+│   ├── hash_evidencias.ps1
+│   └── restaurar.ps1
+├── evidencias/
+│   ├── capturas/
+│   └── sha256.txt
+└── informe/
+    └── informe_final.pdf
+```
+
+El fichero `.env` real queda fuera del repositorio (está en `.gitignore`); solo se sube `.env.example` con las variables sin valores.
 
