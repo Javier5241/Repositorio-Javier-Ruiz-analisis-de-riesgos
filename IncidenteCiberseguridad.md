@@ -15,7 +15,6 @@
 - [5. Notificación y organismos de respuesta (15 %)](#5-notificación-y-organismos-de-respuesta-15-)
 - [6. Simulación y defensa (10 %)](#6-simulación-y-defensa-10-)
 - [7. Conclusiones, herramientas, resultados y fuentes](#7-conclusiones-herramientas-resultados-y-fuentes)
-- [Anexos](#anexos)
 
 ## Resumen ejecutivo
 
@@ -162,18 +161,26 @@ Idea clave: la criptografía no habría evitado este incidente, porque el atacan
 
 ### Práctica 1: hook pre-commit con gitleaks
 
-**Objetivo.** Demostrar que un commit con una contraseña queda bloqueado antes de entrar en el historial.
+Aquí explico la prueba paso a paso y voy pegando las capturas. Lo que quiero demostrar es que un commit con una contraseña se bloquea antes de entrar en el historial.
 
-**Pasos**
+1. Instalo gitleaks en Windows y creo un repositorio de prueba con `git init`.
+2. Creo el fichero `.git/hooks/pre-commit` con este contenido (según la versión de gitleaks, el comando puede ser `gitleaks git --pre-commit --staged`):
 
-1. Instalar gitleaks en Windows y crear un repositorio de prueba (`git init`).
-2. Añadir el hook `.git/hooks/pre-commit` con el contenido `gitleaks protect --staged --verbose`.
-3. Crear un fichero `config_demo.py` con una línea de prueba del tipo `DB_PASSWORD = "contraseña-de-prueba"` (datos ficticios).
-4. Ejecutar `git add` y `git commit`.
-5. Comprobar que el commit se bloquea y que gitleaks indica el fichero, la línea y la regla activada.
-6. Mover el secreto a un `.env` ignorado por Git, repetir el commit y comprobar que ahora pasa.
+```
+#!/bin/sh
+gitleaks protect --staged --verbose
+```
 
-**Capturas a incluir:** commit bloqueado (Captura 1) y commit correcto tras la corrección (Captura 2).
+3. Creo `config_demo.py` con una línea de prueba como `DB_PASSWORD = "contraseña-de-prueba"` (ficticia) y ejecuto `git add` y `git commit`.
+
+*(Pega aquí la Captura 1: commit bloqueado por gitleaks)*
+
+4. Muevo el secreto a un `.env` que Git ignora (`.gitignore`) y repito el commit.
+
+*(Pega aquí la Captura 2: commit correcto)*
+
+**Qué ha pasado:** *(explica aquí con tus palabras qué indicó gitleaks: fichero, línea y regla)*
+
 
 ## 2. Detección y auditoría (20 %)
 
@@ -295,11 +302,30 @@ Cada fila resume un día. Se lee de izquierda a derecha: fecha, número de opera
 
 ### Práctica 2: detección, escaneo y OSINT
 
-1. Crear la tabla `registro_actividad` y rellenarla con unos 30 días de actividad normal (script de `sql/`).
-2. Ejecutar los comandos del ataque simulado en un día concreto: muchos DELETE y UPDATE, desde otra IP y de madrugada.
-3. Ejecutar `monitor.py` y capturar el listado con el día marcado (Captura 3). Repetir con los factores 2 y 5 para completar la tabla del apartado 2.3.
-4. Ejecutar gitleaks o trufflehog sobre el repositorio y capturar los hallazgos (Captura 4).
-5. Consultar la IP ficticia en AbuseIPDB, VirusTotal y Shodan y capturar los resultados (Captura 5).
+Aquí monto el laboratorio, lanzo el ataque simulado y compruebo que el script lo detecta.
+
+1. Creo la tabla `registro_actividad` en la MariaDB local y la relleno con unos 30 días de actividad normal.
+
+*(Pega aquí la Captura 3: tabla creada y rellena)*
+
+2. Ejecuto los comandos del ataque simulado un día concreto: muchos DELETE y UPDATE, desde otra IP y de madrugada.
+3. Ejecuto `monitor.py` y miro el listado.
+
+*(Pega aquí la Captura 4: salida del script con el día marcado)*
+
+4. Repito con los factores 2 y 5 y relleno la tabla del apartado 2.3.
+5. Ejecuto gitleaks o trufflehog sobre el repositorio.
+
+*(Pega aquí la Captura 5: resultado del escaneo)*
+
+6. Consulto la IP ficticia en AbuseIPDB, VirusTotal y Shodan.
+
+*(Pega aquí la Captura 6: consulta OSINT)*
+
+**Código del script:** *(pega aquí `monitor.py`)*
+
+**Qué ha pasado:** *(explica qué día marcó, por qué y qué resultados dieron los factores 2, 3 y 5)*
+
 
 ## 3. Investigación y análisis (20 %)
 
@@ -395,11 +421,26 @@ De la tabla se desprende que el atacante estuvo conectado 1 hora y 33 minutos, y
 
 ### Práctica 3: evidencias y línea temporal
 
-1. Ejecutar `git log` con `-S` sobre el repositorio de laboratorio y capturar el commit de la contraseña simulada (Captura 6).
-2. Ejecutar `mysqlbinlog` acotado al día que marca el detector y capturar el extracto con los DELETE y UPDATE (Captura 7).
-3. Calcular el SHA-256 de todas las evidencias con `Get-FileHash` y guardarlo en un fichero (Captura 8).
-4. Capturar tráfico con Wireshark durante el ataque simulado (filtro `tcp.port == 3306`) (Captura 9).
-5. Redactar la línea temporal definitiva con las horas reales del laboratorio.
+Aquí investigo el día que marcó el detector.
+
+1. Busco el commit de la contraseña simulada con `git log -S"DB_PASSWORD" --all`.
+
+*(Pega aquí la Captura 7: git log)*
+
+2. Saco los eventos de ese día con `mysqlbinlog` y los guardo en un fichero.
+
+*(Pega aquí la Captura 8: extracto del binlog con los DELETE y UPDATE)*
+
+3. Calculo el SHA-256 de las evidencias con `Get-FileHash`.
+
+*(Pega aquí la Captura 9: hashes)*
+
+4. Capturo tráfico con Wireshark durante el ataque simulado (filtro `tcp.port == 3306`).
+
+*(Pega aquí la Captura 10: Wireshark)*
+
+**Qué ha pasado:** *(explica qué has encontrado y ajusta la línea temporal del apartado 3.6 con las horas reales)*
+
 
 ## 4. Respuesta y recuperación (20 %)
 
@@ -504,11 +545,20 @@ El dato que más margen de mejora ofrece es el tiempo hasta la detección: una a
 
 ### Práctica 4: restauración en el laboratorio
 
-1. Hacer una copia (`mysqldump`) antes del ataque simulado; después generar actividad normal y ejecutar el ataque.
-2. Anotar la posición del binlog al hacer la copia y la hora del primer comando de ataque.
-3. Restaurar la copia en una base de datos nueva.
-4. Reaplicar el binlog hasta justo antes del ataque con `mysqlbinlog` (Captura 10).
-5. Comparar recuentos de filas antes y después y documentar qué se recupera y qué queda por reconciliar (Captura 11).
+Aquí recupero la base de datos después del ataque simulado.
+
+1. Antes del ataque hago una copia con `mysqldump` y anoto la posición del binlog.
+2. Genero actividad normal, ejecuto el ataque y anoto la hora del primer comando.
+3. Restauro la copia en una base de datos nueva y reaplico el binlog hasta justo antes del ataque con `mysqlbinlog`.
+
+*(Pega aquí la Captura 11: restauración y reaplicación del binlog)*
+
+4. Comparo el número de filas antes y después.
+
+*(Pega aquí la Captura 12: comparación de recuentos)*
+
+**Qué ha pasado:** *(explica qué se ha recuperado y qué queda por reconciliar)*
+
 
 ## 5. Notificación y organismos de respuesta (15 %)
 
@@ -713,45 +763,3 @@ Pendiente de dar formato según la norma de citación que pida el curso, con fec
 - NIST SP 800-160 vol. 2, ciberresiliencia.
 - OWASP, Secrets Management Cheat Sheet.
 - AbuseIPDB, VirusTotal y Shodan, para la consulta OSINT.
-
-## Anexos
-
-### Anexo A: capturas de pantalla de las pruebas prácticas
-
-| N.º | Contenido | Apartado |
-|---|---|---|
-| 1 | Commit bloqueado por el hook de gitleaks | 1 |
-| 2 | Commit correcto tras mover el secreto a `.env` | 1 |
-| 3 | Salida de `monitor.py` con el día anómalo marcado | 2 |
-| 4 | Resultado de gitleaks o trufflehog sobre el repositorio | 2 |
-| 5 | Consulta OSINT de la IP (AbuseIPDB, VirusTotal, Shodan) | 2 |
-| 6 | `git log -S` con el commit de la contraseña | 3 |
-| 7 | Extracto de `mysqlbinlog` del día del ataque | 3 |
-| 8 | SHA-256 de las evidencias con `Get-FileHash` | 3 |
-| 9 | Captura de tráfico en Wireshark | 3 |
-| 10 | Restauración de la copia y reaplicación del binlog | 4 |
-| 11 | Comparación de recuentos antes y después | 4 |
-
-### Anexo B: estructura del repositorio de GitHub
-
-```
-incidente-mercado-norte/
-├── README.md
-├── monitor.py
-├── .env.example
-├── .gitignore
-├── sql/
-│   ├── 01_crear_tablas.sql
-│   ├── 02_rellenar_actividad.sql
-│   └── 03_ataque_simulado.sql
-├── scripts/
-│   ├── hash_evidencias.ps1
-│   └── restaurar.ps1
-├── evidencias/
-│   ├── capturas/
-│   └── sha256.txt
-└── informe/
-    └── informe_final.pdf
-```
-
-El fichero `.env` real queda fuera del repositorio (está en `.gitignore`); solo se sube `.env.example` con las variables sin valores.
