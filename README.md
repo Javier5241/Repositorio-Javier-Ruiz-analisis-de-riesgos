@@ -99,7 +99,7 @@ La causa raíz es de proceso y de cultura (falta de normas y de formación), no 
 4. **Mínimo privilegio.** La cuenta de la aplicación solo tiene los permisos que necesita, y no puede alterar la estructura de la BD ni gestionar usuarios.
 5. **Credenciales distintas por entorno.** Las de desarrollo no sirven en producción.
 6. **Revisión de código obligatoria** mediante pull request antes de fusionar en la rama principal.
-7. **Escaneo automático de secretos**: hook pre-commit local con gitleaks y escaneo en el CI.
+7. **Escaneo automático de secretos**: hook pre-commit local y escaneo en el CI, con gitleaks o con el agente de seguridad propio descrito en el apartado 4.5.
 8. **Repositorios privados por defecto.** Hacer público un repositorio requiere aprobación.
 9. **BD fuera de internet.** Acceso solo desde IP permitidas, con TLS obligatorio.
 10. **Auditoría activada** (plugin de auditoría o general log) y logs enviados a un sistema externo.
@@ -521,6 +521,7 @@ Limitación: si el atacante purgó el binlog, la recuperación llega solo hasta 
 |---|---|
 | Gestor de secretos y `.env` fuera de Git | Elimina la causa raíz |
 | gitleaks en hook pre-commit y en CI | Bloquea secretos antes de que lleguen al repositorio |
+| Agente de seguridad propio (extensión de Chrome con Ollama) | Revisa el código antes de subirlo y marca las credenciales escritas en él |
 | Repositorios privados y protección de ramas | Reduce la exposición y obliga a revisión |
 | Usuario de BD con mínimo privilegio | Limita el daño si se filtra |
 | BD en red privada, lista de IP y TLS | El endpoint ya no es alcanzable desde internet |
@@ -529,6 +530,27 @@ Limitación: si el atacante purgó el binlog, la recuperación llega solo hasta 
 | Copias automáticas, cifradas y con prueba de restauración periódica | Garantiza una recuperación rápida y completa |
 | Alertas automáticas del monitor (no solo revisión manual) | Reduce el tiempo de detección |
 | Formación y simulacros | Cambia el comportamiento del equipo |
+
+#### Herramienta desarrollada: agente de seguridad con Ollama
+
+Para atacar la causa raíz del incidente (un secreto escrito en el código que nadie vio antes de subirlo) he desarrollado una herramienta propia que revisa el código antes de que llegue al repositorio. Es una extensión de Chrome que funciona en local con Ollama: el código no sale del equipo.
+
+**Repositorio:** (https://github.com/Javier5241/AgenteIA_RevisorCodigo)
+
+**Cómo funciona.** Se arrastran ficheros o carpetas a la extensión y se aplican dos capas:
+
+1. **Reglas fijas.** Un escáner busca contraseñas, claves de API, tokens, URLs con usuario y contraseña y claves privadas. No depende de la IA, y no marca lo que está bien hecho (por ejemplo, valores leídos con `os.environ` o valores de ejemplo como `changeme`). También avisa si hay un `.env` que no está en el `.gitignore`.
+2. **IA opcional con Ollama.** Un modelo local revisa otros fallos: inyección SQL o de comandos, hashes débiles como md5, `eval` o `pickle`. Los secretos encontrados por las reglas se sustituyen por `<SECRETO_OCULTO>` antes de enviar nada al modelo.
+
+El resultado es un informe ordenado por gravedad, con la línea afectada, la explicación y qué hacer, que se puede descargar en Markdown. Hay además una versión de línea de comandos y un hook pre-commit que bloquea el commit si encuentra credenciales, de modo que el control no depende de que alguien se acuerde de pasarlo.
+
+**Qué habría cambiado en el caso.** El fichero que subió el desarrollador el 05/10/2026 tenía escritos el host, el usuario y la contraseña de la BD. El agente lo habría marcado como crítico, con la línea exacta, antes del commit, y el secreto no habría llegado al repositorio público. Convierte la norma «ningún secreto en el código» del apartado 1.2 en un control técnico y no solo en una regla escrita.
+
+**Prueba.** Se ha probado con un fichero con fallos a propósito y valores inventados (`prueba_tienda.py`), que contiene 8 secretos escritos en el código, 3 casos bien hechos que no deben marcarse y 5 fallos que debe encontrar la IA. Las reglas deben marcar los 8 secretos como críticos y no marcar los 3 casos correctos.
+
+*(Pega aquí la captura de la extensión analizando `prueba_tienda.py` y confirma el resultado real)*
+
+**Limitaciones.** Es una capa más y no sustituye a otras: no reemplaza la revisión de código ni la rotación de credenciales. Las reglas buscan patrones, así que pueden escaparse secretos con nombres poco reveladores, y los modelos pequeños de Ollama pueden dar falsos positivos, por lo que lo más fiable son los hallazgos marcados como «reglas». Un secreto que ya se ha subido a Git sigue en el historial, y en ese caso lo que resuelve el problema es rotar la credencial.
 
 ### 4.6 Ciberresiliencia
 
@@ -768,6 +790,7 @@ En el caso, Mercado Norte contactaría con INCIBE-CERT para apoyo y coordinació
 | Wireshark | Captura de tráfico del ataque simulado | Tráfico al puerto 3306 desde la IP del atacante |
 | AbuseIPDB, VirusTotal, Shodan | OSINT de la IP sospechosa | Reputación y datos de la IP ficticia |
 | `mysqldump` | Copia de seguridad previa al ataque | Base para la restauración |
+| Agente de seguridad con Ollama (extensión propia) | Revisar el código antes de subirlo y detectar credenciales | Marca los secretos de `prueba_tienda.py` *(confirmar con la captura)* |
 
 ### 7.3 Fuentes consultadas
 
@@ -783,3 +806,5 @@ Pendiente de dar formato según la norma de citación que pida el curso, con fec
 - NIST SP 800-160 vol. 2, ciberresiliencia.
 - OWASP, Secrets Management Cheat Sheet.
 - AbuseIPDB, VirusTotal y Shodan, para la consulta OSINT.
+- Documentación de Ollama (ollama.com), para la API local de chat.
+- Repositorio del agente de seguridad con Ollama: (https://github.com/Javier5241/AgenteIA_RevisorCodigo).
