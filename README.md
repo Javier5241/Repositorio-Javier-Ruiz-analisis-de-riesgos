@@ -180,9 +180,6 @@ git add pruebas\prueba_tienda.py
 git commit -m "prueba con credenciales"
 ```
 
-El commit se bloquea: el hook muestra qué secretos ha encontrado y en qué línea.
-
-![Commit bloqueado por el hook: el agente lista los secretos encontrados](capturas/22_hook_commit_bloqueado.png)
 
 3. Corrijo el fallo: en lugar de escribir la contraseña en el código, se lee de una variable de entorno, y repito el commit:
 
@@ -194,9 +191,6 @@ git add app_corregida.py
 git commit -m "secreto leido del entorno"
 ```
 
-Esta vez el commit se realiza.
-
-![Commit correcto una vez que el secreto se lee del entorno](capturas/23_hook_commit_correcto.png)
 
 **Qué ha pasado:** el hook bloquea el primer commit y lo hace antes de que el secreto entre en el historial de Git, que es justo lo que no ocurrió en el incidente. Tras leer la contraseña de una variable de entorno, el agente ya no la marca y el commit pasa. Es un control técnico que no depende de que alguien se acuerde de revisar el código. Su limitación es que solo aplica las reglas (sin IA) y que cada persona debe instalar el hook en su copia del repositorio, por lo que conviene reforzarlo con un escaneo en el CI. *(Ajusta este texto a lo que veas en tus capturas.)*
 
@@ -779,8 +773,6 @@ El resultado es un informe ordenado por gravedad, con la línea afectada, la exp
 **Qué habría cambiado en el caso.** El fichero que subió el desarrollador el 05/10/2026 tenía escritos el host, el usuario y la contraseña de la BD. El agente lo habría marcado como crítico, con la línea exacta, antes del commit, y el secreto no habría llegado al repositorio público. Convierte la norma «ningún secreto en el código» del apartado 1.2 en un control técnico y no solo en una regla escrita.
 
 **Prueba.** Se ha probado con un fichero con fallos a propósito y valores inventados (`prueba_tienda.py`), que contiene 8 secretos escritos en el código, 3 casos bien hechos que no deben marcarse y 5 fallos que debe encontrar la IA. Las reglas deben marcar los 8 secretos como críticos y no marcar los 3 casos correctos.
-
-![Extensión analizando prueba_tienda.py (captura pendiente de subir)](capturas/21_extension_agente.png)
 
 **Limitaciones.** Es una capa más y no sustituye a otras: no reemplaza la revisión de código ni la rotación de credenciales. Las reglas buscan patrones, así que pueden escaparse secretos con nombres poco reveladores, y los modelos pequeños de Ollama pueden dar falsos positivos, por lo que lo más fiable son los hallazgos marcados como «reglas». Un secreto que ya se ha subido a Git sigue en el historial, y en ese caso lo que resuelve el problema es rotar la credencial.
 
