@@ -376,8 +376,6 @@ python monitor.py --factor 5
 
 ![Ejecución de monitor.py con factor 2: solo se marca el 27/11](capturas/09_monitor_factor2.png)
 
-![Ejecución de monitor.py con factor 5 (captura pendiente de subir)](capturas/10_monitor_factor5.png)
-
 <details>
 <summary>Código de monitor.py</summary>
 
@@ -1046,7 +1044,7 @@ En el caso, Mercado Norte contactaría con INCIBE-CERT para apoyo y coordinació
 | `mariadb-dump` | Copia de seguridad previa al ataque | `backup_antiguo.sql`, 30.958 bytes |
 | `mariadb-binlog` (mysqlbinlog) | Reconstruir los cambios y recuperar a un punto en el tiempo | Extracto de 226.102 bytes con 270, 200 y 80 filas; BD restaurada a 540 pedidos y 200 clientes |
 | `Get-FileHash` (PowerShell) | Calcular el SHA-256 de las evidencias | Hashes de 12 ficheros (binlogs, índices, copia y extracto) |
-| Agente de seguridad con Ollama (extensión propia) | Revisar el código antes de subirlo y detectar credenciales | Marca los secretos de `prueba_tienda.py` *(confirmar con la captura)* |
+| Agente de seguridad con Ollama (extensión propia) | Revisar el código antes de subirlo y detectar credenciales |
 
 ### 7.3 Fuentes consultadas
 
@@ -1063,4 +1061,4 @@ Pendiente de dar formato según la norma de citación que pida el curso, con fec
 - OWASP, Secrets Management Cheat Sheet.
 - AbuseIPDB, VirusTotal y Shodan, para la consulta OSINT.
 - Documentación de Ollama (ollama.com), para la API local de chat.
-- Repositorio del agente de seguridad con Ollama: [ENLACE AL REPOSITORIO].
+- Repositorio del agente de seguridad con Ollama: [https://github.com/Javier5241/AgenteIA_RevisorCodigo].
