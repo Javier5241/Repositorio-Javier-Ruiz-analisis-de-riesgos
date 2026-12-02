@@ -159,27 +159,46 @@ Complementos: una campaña de carteles, simulacros de incidente (como el del apa
 
 Idea clave: la criptografía no habría evitado este incidente, porque el atacante tenía credenciales válidas. Sí habría reducido el daño (copias cifradas, contraseñas de clientes con hash) y habría protegido el canal (TLS).
 
-### Práctica 1: hook pre-commit con gitleaks
+### Práctica 1: hook pre-commit con el agente de seguridad
 
-Aquí explico la prueba paso a paso y voy pegando las capturas. Lo que quiero demostrar es que un commit con una contraseña se bloquea antes de entrar en el historial.
+Aquí demuestro que un commit con credenciales queda bloqueado antes de entrar en el historial, usando el hook del agente de seguridad propio descrito en el apartado 4.5. El hook revisa con las reglas del agente los ficheros que se van a subir y cancela el commit si encuentra un secreto escrito en el código.
 
-1. Instalo gitleaks en Windows y creo un repositorio de prueba con `git init`.
-2. Creo el fichero `.git/hooks/pre-commit` con este contenido (según la versión de gitleaks, el comando puede ser `gitleaks git --pre-commit --staged`):
+1. Preparo un repositorio de prueba con el agente y le instalo el hook:
 
 ```
-#!/bin/sh
-gitleaks protect --staged --verbose
+cd agente-seguridad-ollama
+git init
+git config user.name "Tu nombre"
+git config user.email "tu@correo.com"
+copy hooks\pre-commit .git\hooks\pre-commit
 ```
 
-3. Creo `config_demo.py` con una línea de prueba como `DB_PASSWORD = "contraseña-de-prueba"` (ficticia) y ejecuto `git add` y `git commit`.
+2. Intento subir un fichero de prueba con credenciales inventadas (contraseña de BD, clave de API, token y URL con usuario y contraseña escritos en el código):
 
-*(Pega aquí la captura: commit bloqueado por gitleaks)*
+```
+git add pruebas\prueba_tienda.py
+git commit -m "prueba con credenciales"
+```
 
-4. Muevo el secreto a un `.env` que Git ignora (`.gitignore`) y repito el commit.
+El commit se bloquea: el hook muestra qué secretos ha encontrado y en qué línea.
 
-*(Pega aquí la captura: commit correcto)*
+![Commit bloqueado por el hook: el agente lista los secretos encontrados](capturas/22_hook_commit_bloqueado.png)
 
-**Qué ha pasado:** *(explica aquí con tus palabras qué indicó gitleaks: fichero, línea y regla)*
+3. Corrijo el fallo: en lugar de escribir la contraseña en el código, se lee de una variable de entorno, y repito el commit:
+
+```
+git reset
+echo import os> app_corregida.py
+echo DB_PASSWORD = os.environ["DB_PASSWORD"]>> app_corregida.py
+git add app_corregida.py
+git commit -m "secreto leido del entorno"
+```
+
+Esta vez el commit se realiza.
+
+![Commit correcto una vez que el secreto se lee del entorno](capturas/23_hook_commit_correcto.png)
+
+**Qué ha pasado:** el hook bloquea el primer commit y lo hace antes de que el secreto entre en el historial de Git, que es justo lo que no ocurrió en el incidente. Tras leer la contraseña de una variable de entorno, el agente ya no la marca y el commit pasa. Es un control técnico que no depende de que alguien se acuerde de revisar el código. Su limitación es que solo aplica las reglas (sin IA) y que cada persona debe instalar el hook en su copia del repositorio, por lo que conviene reforzarlo con un escaneo en el CI. *(Ajusta este texto a lo que veas en tus capturas.)*
 
 
 ## 2. Detección y auditoría (20 %)
@@ -224,17 +243,19 @@ Se usa un **script sencillo en Python** (`monitor.py`) que se conecta a la BD co
 
 | Factor | Días normales marcados por error | ¿Detecta el día del ataque? |
 |---|---|---|
-| 2 | *(a completar con la prueba)* | *(a completar)* |
-| 3 | *(a completar)* | *(a completar)* |
-| 5 | *(a completar)* | *(a completar)* |
+| 2 | 0 (solo se marca el 27/11, el del ataque) | Sí |
+| 3 | 0 (solo se marca el 27/11, el del ataque) | Sí |
+| 5 | 0 | Sí |
 
-**Ejemplo de salida (valores ilustrativos)**
+Con los datos del laboratorio los tres factores dan el mismo resultado: de 31 días analizados, solo se marca el 27/11. Es lógico, porque el ataque es enorme (el DELETE llega a unas 497 veces la media) y los días normales son muy regulares. Con el factor 5 el resultado se deduce de los anteriores: ningún día normal llegó a superar ni el umbral del factor 2, así que ninguno supera el del 5, y el día del ataque lo supera en el total (6,4 veces), en UPDATE (27,9) y en DELETE (496,9). La diferencia entre factores solo se vería con un día legítimo de actividad alta (por ejemplo, una campaña de ventas), que no se ha simulado en este trabajo.
+
+**Salida real del laboratorio (últimas filas)**
 
 ```
 FECHA        SELECT  INSERT  UPDATE  DELETE  IPs  ESTADO
-2026-10-14      212      35      18       2    3  normal
-2026-10-15      198      41      22       1    3  normal
-2026-10-16      305      38     480     910    4  <<< ANOMALÍA
+2026-11-25      202      39      17       1    3  normal
+2026-11-26      214      38      21       1    3  normal
+2026-11-27      202      35     499     911    4  <<< ANOMALÍA
 ```
 
 **Limitaciones**
@@ -265,7 +286,7 @@ Se consulta la IP desde la que se conectó el atacante (en el laboratorio, una I
 - **VirusTotal:** detecciones por motores y relaciones con dominios o ficheros.
 - **Shodan:** servicios expuestos, país y proveedor de alojamiento.
 
-Los resultados se interpretan con cautela: una IP puede ser de una VPN o un proxy, así que sirve como indicio, no como identificación del autor.
+Los resultados se interpretan con cautela: una IP puede ser de una VPN o un proxy, así que sirve como indicio, no como identificación del autor. En este trabajo la IP es ficticia (un rango reservado para documentación), por lo que se describe el método pero no se hace la consulta.
 
 ### 2.6 Ficha de registro del incidente
 
@@ -289,7 +310,7 @@ Los resultados se interpretan con cautela: una IP puede ser de una VPN o un prox
 
 Cada fila resume un día. Se lee de izquierda a derecha: fecha, número de operaciones de cada tipo, número de IP distintas y estado. Se compara cada día con la media de los demás días, no con un valor fijo, para que la regla se adapte al tamaño real del negocio.
 
-**Ejemplo con los valores ilustrativos.** Con unos 30 días normales, la media de DELETE es de unas 2 operaciones al día y la de UPDATE de unas 20. Con el factor 3, el umbral es de unos 6 DELETE y 60 UPDATE. El día 16/10 registra 910 DELETE (unas 455 veces la media) y 480 UPDATE (unas 24 veces), por lo que se marca sin ninguna duda. El número de IP distintas sube de 3 a 4, lo que apunta a un origen nuevo.
+**Ejemplo con los valores reales del laboratorio.** Con los 30 días normales, la media de DELETE es de 1,8 operaciones al día, la de UPDATE de 17,9 y la del total de 255,8. Con el factor 3, los umbrales son de unos 5 DELETE, 54 UPDATE y 767 operaciones en total. El día 27/11 registra 911 DELETE (unas 497 veces la media), 499 UPDATE (unas 28 veces) y 1.647 operaciones en total (unas 6,4 veces), por lo que se marca sin ninguna duda. El número de IP distintas sube de 3 a 4 y el script señala que 203.0.113.45 no aparece ningún otro día, lo que apunta a un origen nuevo.
 
 **Qué hacer cuando un día se marca.**
 
@@ -302,7 +323,7 @@ Cada fila resume un día. Se lee de izquierda a derecha: fecha, número de opera
 
 ### Práctica 2: entorno atacado y detección
 
-Aquí monto el laboratorio, lanzo el ataque simulado y preparo los datos para que el detector lo encuentre. El laboratorio es una MariaDB 13.2 en Windows (dentro de una máquina virtual de VirtualBox) con el binlog activado. Las fechas de las capturas son las reales del laboratorio (26 y 27/11/2026); las de octubre de la historia son ficticias, y el análisis es el mismo.
+Aquí monto el laboratorio, lanzo el ataque simulado y preparo los datos para que el detector lo encuentre. El laboratorio es una MariaDB 13.2 en Windows (dentro de una máquina virtual de VirtualBox) con el binlog activado. Las fechas de las capturas son las reales del laboratorio (26 y 27/11/2026 para el montaje y el ataque, y 02/12/2026 para la investigación y la recuperación); las de octubre de la historia son ficticias, y el análisis es el mismo.
 
 **1. Base de datos de la tienda.** Creo `tienda_db` con dos tablas, `clientes` y `pedidos`, y las relleno con 200 clientes y 500 pedidos de prueba. El error `Table 'clientes' already exists` que se ve en la captura sale porque la tabla ya estaba creada de un intento anterior; no afecta al resultado.
 
@@ -342,9 +363,164 @@ DELETE FROM clientes WHERE id <= 80;
 
 ![Actividad por día: el último día se sale de lo normal](capturas/07_registro_actividad.png)
 
-**8. Ejecución de `monitor.py`.** *(pendiente: pego aquí el código del script y la captura de su salida con el día marcado, y repito con los factores 2, 3 y 5)*
+**8. Ejecución de `monitor.py`.** Creo una carpeta con el script y un fichero `.env` con los datos de acceso (que no se sube al repositorio, solo un `.env.example` sin valores), instalo la librería de conexión con `python -m pip install pymysql` y lo ejecuto con el factor por defecto, 3:
 
-**Qué ha pasado:** *(explica aquí con tus palabras qué detecta el script y por qué marca ese día)*
+```
+python monitor.py
+```
+
+El script analiza 31 días y marca uno solo, el 27/11/2026. Indica por qué: el total de operaciones es unas 6,4 veces la media de los demás días, los UPDATE unas 27,9 veces y los DELETE unas 496,9 veces, y señala que la IP 203.0.113.45 no aparece ningún otro día.
+
+![Ejecución de monitor.py con factor 3: el día 27/11 se marca como anomalía](capturas/08_monitor_factor3.png)
+
+Repito con los factores 2 y 5 para comparar:
+
+```
+python monitor.py --factor 2
+python monitor.py --factor 5
+```
+
+![Ejecución de monitor.py con factor 2: solo se marca el 27/11](capturas/09_monitor_factor2.png)
+
+![Ejecución de monitor.py con factor 5 (captura pendiente de subir)](capturas/10_monitor_factor5.png)
+
+<details>
+<summary>Código de monitor.py</summary>
+
+```python
+#!/usr/bin/env python3
+"""monitor.py - Detector de días anómalos en la actividad de la base de datos.
+
+Se conecta a MariaDB, lee la tabla registro_actividad, cuenta por día las operaciones de cada tipo
+(SELECT, INSERT, UPDATE, DELETE) y las IP distintas, y marca los días que se salen de lo normal.
+
+Regla: un día se marca si el total de operaciones, o las de un tipo, supera en más de FACTOR veces
+la media de los demás días (por defecto 3).
+
+Los datos de acceso se leen, por este orden, de: argumentos, fichero .env, variables de entorno.
+Uso:  python monitor.py [--factor 3] [--host H] [--port P] [--user U] [--password X] [--db D] [--env RUTA]
+"""
+import argparse
+import getpass
+import os
+import sys
+
+TIPOS = ["SELECT", "INSERT", "UPDATE", "DELETE"]
+
+
+def leer_env(ruta):
+    """Lee un fichero .env sencillo (CLAVE=valor). Si no existe, devuelve un diccionario vacío."""
+    datos = {}
+    if ruta and os.path.isfile(ruta):
+        with open(ruta, encoding="utf-8") as f:
+            for linea in f:
+                linea = linea.strip()
+                if linea and not linea.startswith("#") and "=" in linea:
+                    clave, valor = linea.split("=", 1)
+                    datos[clave.strip()] = valor.strip().strip('"').strip("'")
+    return datos
+
+
+def analizar(dias, factor):
+    """dias: lista de {'fecha', 'SELECT', 'INSERT', 'UPDATE', 'DELETE', 'ips': set}.
+    Devuelve {fecha: [(métrica, valor, media_resto, veces)]} solo para los días marcados."""
+    for d in dias:
+        d["total"] = sum(d[t] for t in TIPOS)
+    marcados = {}
+    for i, d in enumerate(dias):
+        otros = dias[:i] + dias[i + 1:]
+        motivos = []
+        for metrica in ["total"] + TIPOS:
+            media = sum(o[metrica] for o in otros) / len(otros)
+            base = max(media, 1)  # evita umbrales de cero cuando un tipo casi no aparece
+            if d[metrica] > factor * base:
+                motivos.append((metrica, d[metrica], media, d[metrica] / base))
+        if motivos:
+            marcados[d["fecha"]] = motivos
+    return marcados
+
+
+def conectar(cfg):
+    try:
+        import pymysql
+    except ImportError:
+        sys.exit("Falta la librería PyMySQL. Instálala con:  python -m pip install pymysql")
+    try:
+        return pymysql.connect(host=cfg["host"], port=int(cfg["port"]), user=cfg["user"],
+                               password=cfg["password"], database=cfg["db"], connect_timeout=5)
+    except pymysql.err.OperationalError as e:
+        sys.exit(f"No se puede conectar a la base de datos ({cfg['host']}:{cfg['port']}): {e}\n"
+                 "Comprueba que el servicio MariaDB está en marcha y que el usuario y la contraseña son correctos.")
+
+
+def leer_actividad(conn):
+    cur = conn.cursor()
+    try:
+        cur.execute("SELECT fecha, " + ", ".join(f"SUM(operacion='{t}')" for t in TIPOS) +
+                    " FROM registro_actividad GROUP BY fecha ORDER BY fecha")
+        dias = [{"fecha": str(f), **{t: int(v or 0) for t, v in zip(TIPOS, fila)}, "ips": set()}
+                for f, *fila in cur.fetchall()]
+        por_fecha = {d["fecha"]: d for d in dias}
+        cur.execute("SELECT fecha, ip FROM registro_actividad GROUP BY fecha, ip")
+        for f, ip in cur.fetchall():
+            por_fecha[str(f)]["ips"].add(ip)
+    except Exception as e:
+        sys.exit(f"No se pudo leer la tabla registro_actividad: {e}")
+    return dias
+
+
+def mostrar(dias, marcados, factor):
+    print(f"{'FECHA':<12}{'SELECT':>7}{'INSERT':>8}{'UPDATE':>8}{'DELETE':>8}{'IPs':>5}  ESTADO")
+    for d in dias:
+        estado = "<<< ANOMALÍA" if d["fecha"] in marcados else "normal"
+        print(f"{d['fecha']:<12}{d['SELECT']:>7}{d['INSERT']:>8}{d['UPDATE']:>8}{d['DELETE']:>8}{len(d['ips']):>5}  {estado}")
+    print(f"\nFactor: {factor:g} · Días analizados: {len(dias)} · Días marcados: {len(marcados)}")
+    for d in dias:
+        if d["fecha"] not in marcados:
+            continue
+        print(f"\nDía {d['fecha']}:")
+        for metrica, valor, media, veces in marcados[d["fecha"]]:
+            print(f"  - {metrica}: {valor} (media de los demás días: {media:.1f}, unas {veces:.1f} veces)")
+        otras = set().union(*(o["ips"] for o in dias if o is not d))
+        nuevas = sorted(d["ips"] - otras)
+        if nuevas:
+            print(f"  - IP que no aparecen en ningún otro día: {', '.join(nuevas)}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Detector de días anómalos en la actividad de la BD")
+    ap.add_argument("--factor", type=float, default=3.0, help="veces la media a partir de las cuales se marca (3)")
+    ap.add_argument("--host"), ap.add_argument("--port"), ap.add_argument("--user")
+    ap.add_argument("--password"), ap.add_argument("--db")
+    ap.add_argument("--env", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
+    a = ap.parse_args()
+
+    env = leer_env(a.env)
+    def dato(arg, clave, defecto=None):
+        return arg or env.get(clave) or os.environ.get(clave) or defecto
+    cfg = {"host": dato(a.host, "DB_HOST", "127.0.0.1"), "port": dato(a.port, "DB_PORT", "3306"),
+           "user": dato(a.user, "DB_USER", "root"), "password": dato(a.password, "DB_PASSWORD"),
+           "db": dato(a.db, "DB_NAME", "tienda_db")}
+    if cfg["password"] is None:
+        cfg["password"] = getpass.getpass(f"Contraseña de {cfg['user']}: ")
+
+    conn = conectar(cfg)
+    dias = leer_actividad(conn)
+    conn.close()
+    if len(dias) < 3:
+        sys.exit("Hacen falta al menos 3 días de actividad para poder comparar.")
+    marcados = analizar(dias, a.factor)
+    mostrar(dias, marcados, a.factor)
+    sys.exit(1 if marcados else 0)
+
+
+if __name__ == "__main__":
+    main()
+```
+
+</details>
+
+**Qué ha pasado:** el detector compara cada día con la media de los demás y marca el 27/11 porque los DELETE y los UPDATE se disparan respecto a lo habitual y aparece una IP que no se había visto antes. Es exactamente el patrón del ataque simulado. Con los tres factores el resultado es el mismo, sin falsos positivos, porque los datos simulados son muy regulares y el ataque es muy grande. El detector solo ve lo que queda en la tabla `registro_actividad`: no habría detectado lecturas silenciosas ni un borrado repartido en muchos días.
 
 
 ## 3. Investigación y análisis (20 %)
@@ -404,14 +580,13 @@ Del extracto se obtiene: tablas afectadas, número de filas modificadas y borrad
 
 | N.º | Evidencia | Recogida por | Fecha y hora | Origen | SHA-256 | Almacenamiento | Traspasos |
 |---|---|---|---|---|---|---|---|
-| E-01 | Binlog 000012 | DBA | 16/10/2026, 10:05 | Servidor MariaDB | *(hash del laboratorio)* | Carpeta `evidencias/`, solo lectura | DBA → CISO |
-| E-02 | Extracto del binlog | DBA | 16/10/2026, 10:30 | Derivado de E-01 | *(hash)* | `evidencias/` | CISO |
-| E-03 | Log de errores y conexiones | DBA | 16/10/2026, 10:20 | Servidor MariaDB | *(hash)* | `evidencias/` | CISO |
-| E-04 | Clon espejo del repositorio | Desarrollo | 16/10/2026, 10:45 | GitHub | *(hash del paquete)* | `evidencias/` | Desarrollo → CISO |
-| E-05 | Captura de tráfico | CISO | 16/10/2026, 11:10 | Equipo de análisis | *(hash)* | `evidencias/` | CISO |
-| E-06 | Logs del proveedor cloud | CISO | 16/10/2026, 11:30 | Consola cloud | *(hash)* | `evidencias/` | CISO → Legal |
+| E-01 | `mariadb-bin.000003` (contiene el ataque) | DBA | 02/12/2026, hacia las 21:08 | Carpeta de datos de MariaDB | Ver `sha256_evidencias.txt` (captura 15) | Carpeta `evidencias/`, copia | DBA → CISO |
+| E-02 | `extracto_ataque.sql` | DBA | 02/12/2026, 21:19 | Derivado de E-01 con `mariadb-binlog` | Ver `sha256_evidencias.txt` | `evidencias/` | CISO |
+| E-03 | `mariadb-bin.000002` (ventas posteriores a la copia) | DBA | 02/12/2026, hacia las 21:08 | Carpeta de datos de MariaDB | Ver `sha256_evidencias.txt` | `evidencias/` | CISO |
+| E-04 | `backup_antiguo.sql` (copia de seguridad) | DBA | 02/12/2026, hacia las 21:08 | Escritorio del servidor | Ver `sha256_evidencias.txt` | `evidencias/` | CISO |
+| E-05 | `mariadb-bin.000001`, `000004`, `000005` y los índices `.idx` | DBA | 02/12/2026, hacia las 21:08 | Carpeta de datos de MariaDB | Ver `sha256_evidencias.txt` | `evidencias/` | CISO |
 
-Los hashes se completarán con los valores reales calculados en el laboratorio.
+Los SHA-256 completos de los 12 ficheros están en la captura 15 y en el fichero `sha256_evidencias.txt`, calculado el 02/12/2026 a las 21:23. En un caso real se añadirían también los logs del proveedor cloud, los del firewall y la captura de tráfico, que en el laboratorio no existen.
 
 ### 3.5 SHA-256 de un archivo y su utilidad
 
@@ -439,27 +614,84 @@ Con las evidencias anteriores se reconstruye la secuencia completa. Las horas so
 
 De la tabla se desprende que el atacante estuvo conectado 1 hora y 33 minutos, y que pasaron 6 horas y 28 minutos entre su primera conexión y la detección. Entre su salida y la detección hubo casi 5 horas en las que nadie sabía que los datos estaban alterados.
 
-### Práctica 3: evidencias y línea temporal
+### Práctica 3: evidencias y análisis del binlog
 
-Aquí investigo el día que marcó el detector.
+Aquí investigo el ataque ya ocurrido a partir de lo que dejó en el binlog. La investigación se hace el 02/12/2026; el ataque se ejecutó el 27/11/2026.
 
-1. Busco el commit de la contraseña simulada con `git log -S"DB_PASSWORD" --all`.
+**1. Recoger las evidencias.** Cierro el binlog actual para que el fichero con el ataque quede completo, creo una carpeta `evidencias` y copio en ella los binlogs y la copia de seguridad. Se trabaja siempre sobre copias, nunca sobre los originales.
 
-*(Pega aquí la captura: git log)*
+```
+FLUSH LOGS;
+```
+```
+mkdir evidencias
+copy "C:\Program Files\MariaDB 13.2\data\mariadb-bin.00000*" evidencias\
+copy backup_antiguo.sql evidencias\
+```
 
-2. Saco los eventos de ese día con `mysqlbinlog` y los guardo en un fichero.
+Se copian 10 ficheros (cinco binlogs, del 000001 al 000005, cada uno con su índice `.idx`) y la copia de seguridad. Hay cinco binlogs porque cada `FLUSH LOGS` y cada reinicio del servidor abren uno nuevo; el ataque está en el 000003.
 
-*(Pega aquí la captura: extracto del binlog con los DELETE y UPDATE)*
+![Carpeta evidencias con los binlogs y la copia de seguridad](capturas/11_evidencias_copiadas.png)
 
-3. Calculo el SHA-256 de las evidencias con `Get-FileHash`.
+**2. Localizar el ataque en el binlog.** Parto de la posición 345, la que se anotó justo antes del ataque, y listo los eventos:
 
-*(Pega aquí la captura: hashes)*
+```
+SHOW BINLOG EVENTS IN 'mariadb-bin.000003' FROM 345 LIMIT 30;
+```
 
-4. Capturo tráfico con Wireshark durante el ataque simulado (filtro `tcp.port == 3306`).
+Las tres primeras transacciones son el ataque, consecutivas y cada una con su GTID y su `COMMIT`. A partir de la posición 17454 ya es la creación de la tabla `registro_actividad`, que es preparación del laboratorio.
 
-*(Pega aquí la captura: Wireshark)*
+| Posiciones | Operación | GTID |
+|---|---|---|
+| 345 a 10301 | `UPDATE pedidos SET total = 0 WHERE id % 2 = 0` | 0-1-7 |
+| 10301 a 14126 | `DELETE FROM pedidos WHERE id <= 200` | 0-1-8 |
+| 14126 a 17454 | `DELETE FROM clientes WHERE id <= 80` | 0-1-9 |
 
-**Qué ha pasado:** *(explica qué has encontrado y ajusta la línea temporal del apartado 3.6 con las horas reales)*
+![Eventos del binlog: el UPDATE y los dos DELETE](capturas/12_binlog_eventos_ataque.png)
+
+**3. Extraer lo que hizo el atacante.** Vuelco a un fichero de evidencia los eventos entre el inicio y el final del ataque (posiciones 345 y 17454):
+
+```
+mariadb-binlog --base64-output=decode-rows -vv --start-position=345 --stop-position=17454 "C:\Program Files\MariaDB 13.2\data\mariadb-bin.000003" > evidencias\extracto_ataque.sql
+```
+
+El fichero resultante ocupa 226.102 bytes.
+
+![Extracción del ataque con mariadb-binlog](capturas/13_extracto_ataque.png)
+
+**4. Contar las filas afectadas.** Cuento en el extracto las filas modificadas y borradas de cada tabla:
+
+```
+findstr /C:"### UPDATE `tienda_db`.`pedidos`" evidencias\extracto_ataque.sql | find /c /v ""
+findstr /C:"### DELETE FROM `tienda_db`.`pedidos`" evidencias\extracto_ataque.sql | find /c /v ""
+findstr /C:"### DELETE FROM `tienda_db`.`clientes`" evidencias\extracto_ataque.sql | find /c /v ""
+```
+
+Salen 270, 200 y 80, las mismas cifras que dieron los comandos del ataque.
+
+![Filas afectadas según el binlog: 270, 200 y 80](capturas/14_recuento_filas_ataque.png)
+
+**5. Calcular el SHA-256 de las evidencias.** Calculo el hash de todos los ficheros de la carpeta, incluido el extracto, y lo guardo en un fichero:
+
+```
+Get-FileHash -Algorithm SHA256 .\evidencias\* | Format-List > sha256_evidencias.txt
+```
+
+![SHA-256 de las evidencias](capturas/15_sha256_evidencias.png)
+
+**Cronología real del laboratorio**
+
+| Fecha y hora | Hecho |
+|---|---|
+| 26/11/2026, 13:57 | Copia de seguridad (`backup_antiguo.sql`) |
+| 26/11/2026, 14:01 | Se añaden 40 pedidos: 540 en total |
+| 27/11/2026, hacia las 12:18 | Ataque: un UPDATE y dos DELETE (binlog 000003, posiciones 345 a 17454) |
+| 27/11/2026, 12:18 | Tras el ataque quedan 340 pedidos y 120 clientes |
+| 02/12/2026, 21:09 | Evidencias copiadas |
+| 02/12/2026, 21:19 | Extracto del ataque generado |
+| 02/12/2026, 21:23 | SHA-256 calculado |
+
+**Qué ha pasado:** el binlog permite reconstruir con exactitud qué se cambió: una transacción de UPDATE y dos de DELETE seguidas, sin ninguna otra actividad entre ellas, con 270, 200 y 80 filas afectadas, que coinciden con lo ejecutado. También da las posiciones exactas (345 y 17454) que se usan después para recuperar. Lo que no dice es quién lo hizo ni desde qué IP: eso se tendría que sacar de los logs de conexiones y del proveedor cloud. El SHA-256 de cada fichero queda registrado para poder demostrar más adelante que las evidencias no se han alterado.
 
 
 ## 4. Respuesta y recuperación (20 %)
@@ -535,7 +767,7 @@ Limitación: si el atacante purgó el binlog, la recuperación llega solo hasta 
 
 Para atacar la causa raíz del incidente (un secreto escrito en el código que nadie vio antes de subirlo) he desarrollado una herramienta propia que revisa el código antes de que llegue al repositorio. Es una extensión de Chrome que funciona en local con Ollama: el código no sale del equipo.
 
-**Repositorio:** (https://github.com/Javier5241/AgenteIA_RevisorCodigo)
+**Repositorio:** [ENLACE AL REPOSITORIO]
 
 **Cómo funciona.** Se arrastran ficheros o carpetas a la extensión y se aplican dos capas:
 
@@ -548,7 +780,7 @@ El resultado es un informe ordenado por gravedad, con la línea afectada, la exp
 
 **Prueba.** Se ha probado con un fichero con fallos a propósito y valores inventados (`prueba_tienda.py`), que contiene 8 secretos escritos en el código, 3 casos bien hechos que no deben marcarse y 5 fallos que debe encontrar la IA. Las reglas deben marcar los 8 secretos como críticos y no marcar los 3 casos correctos.
 
-*(Pega aquí la captura de la extensión analizando `prueba_tienda.py` y confirma el resultado real)*
+![Extensión analizando prueba_tienda.py (captura pendiente de subir)](capturas/21_extension_agente.png)
 
 **Limitaciones.** Es una capa más y no sustituye a otras: no reemplaza la revisión de código ni la rotación de credenciales. Las reglas buscan patrones, así que pueden escaparse secretos con nombres poco reveladores, y los modelos pequeños de Ollama pueden dar falsos positivos, por lo que lo más fiable son los hallazgos marcados como «reglas». Un secreto que ya se ha subido a Git sigue en el historial, y en ese caso lo que resuelve el problema es rotar la credencial.
 
@@ -571,7 +803,7 @@ El resultado es un informe ordenado por gravedad, con la línea afectada, la exp
 | Tiempo de permanencia del atacante | 1 h 33 min | Duración del acceso hasta su desconexión |
 | Tiempo hasta la detección (MTTD) | 6 h 28 min | Desde la primera conexión hasta que el monitor lo marca |
 | Tiempo hasta la contención (MTTC) | 25 min | Desde la detección hasta aislar la BD |
-| Tiempo de recuperación (MTTR) | A medir en el laboratorio | Desde la contención hasta tener la BD restaurada y verificada |
+| Tiempo de recuperación (MTTR) | Unos 4 minutos en el laboratorio (de las 21:27 a las 21:30) | Desde apartar la BD dañada hasta tener la restaurada y verificada. En la realidad sería más largo por la reconciliación de pedidos |
 
 El dato que más margen de mejora ofrece es el tiempo hasta la detección: una alerta automática y en tiempo real sobre picos de DELETE habría reducido las 6 horas a pocos minutos.
 
@@ -587,19 +819,55 @@ El dato que más margen de mejora ofrece es el tiempo hasta la detección: una a
 
 ### Práctica 4: restauración en el laboratorio
 
-Aquí recupero la base de datos después del ataque simulado.
+Aquí recupero la base de datos después del ataque. La recuperación se hace el 02/12/2026. La idea es no tocar la prueba: primero aparto la base de datos dañada, después restauro la copia antigua y por último reaplico el binlog hasta justo antes del ataque.
 
-1. Antes del ataque hago una copia con `mysqldump` y anoto la posición del binlog.
-2. Genero actividad normal, ejecuto el ataque y anoto la hora del primer comando.
-3. Restauro la copia en una base de datos nueva y reaplico el binlog hasta justo antes del ataque con `mysqlbinlog`.
+**1. Apartar la base de datos dañada.** Creo una base de datos nueva y muevo a ella las tablas atacadas, para conservarlas como evidencia:
 
-*(Pega aquí la captura: restauración y reaplicación del binlog)*
+```
+CREATE DATABASE tienda_atacada;
+RENAME TABLE tienda_db.clientes TO tienda_atacada.clientes;
+RENAME TABLE tienda_db.pedidos TO tienda_atacada.pedidos;
+RENAME TABLE tienda_db.registro_actividad TO tienda_atacada.registro_actividad;
+```
 
-4. Comparo el número de filas antes y después.
+Compruebo el estado: quedan 340 pedidos y, de ellos, 170 con el total puesto a cero por el atacante.
 
-*(Pega aquí la captura: comparación de recuentos)*
+![BD atacada apartada: 340 pedidos, 170 con el total a cero](capturas/16_base_atacada_preservada.png)
 
-**Qué ha pasado:** *(explica qué se ha recuperado y qué queda por reconciliar)*
+**2. Restaurar la copia antigua.** Cargo `backup_antiguo.sql` en `tienda_db`:
+
+```
+mariadb -u root -p tienda_db < backup_antiguo.sql
+```
+
+![Restauración de la copia antigua](capturas/17_restaurar_copia_comando.png)
+
+Tras restaurar hay 500 pedidos y 200 clientes: la copia está desactualizada y no tiene los 40 pedidos posteriores.
+
+![Recuentos tras restaurar la copia: 500 pedidos y 200 clientes](capturas/18_copia_restaurada_recuentos.png)
+
+**3. Reaplicar el binlog hasta justo antes del ataque.** Aplico entero el binlog 000002, que contiene los 40 pedidos, y el 000003 solo hasta la posición 345, donde empieza el ataque:
+
+```
+mariadb-binlog --disable-log-bin --stop-position=345 "C:\Program Files\MariaDB 13.2\data\mariadb-bin.000002" "C:\Program Files\MariaDB 13.2\data\mariadb-bin.000003" | mariadb -u root -p
+```
+
+La opción `--disable-log-bin` evita que lo que se reaplica se vuelva a registrar en el binlog. El comando termina sin errores.
+
+![Reaplicación del binlog hasta la posición 345](capturas/19_binlog_reaplicado.png)
+
+**4. Comprobar el resultado.**
+
+![Recuentos finales: 540 pedidos, 200 clientes y 0 pedidos con total cero](capturas/20_comparacion_final.png)
+
+| Momento | Pedidos | Clientes | Pedidos con total = 0 |
+|---|---|---|---|
+| Antes del ataque | 540 | 200 | 0 |
+| Tras el ataque | 340 | 120 | 170 |
+| Tras restaurar la copia | 500 | 200 | 0 |
+| Tras reaplicar el binlog | 540 | 200 | 0 |
+
+**Qué ha pasado:** la base de datos vuelve exactamente al estado anterior al ataque: se recuperan los 40 pedidos que la copia no tenía y desaparecen los efectos del UPDATE y de los dos DELETE. Fue posible porque el binlog estaba activado y se conocía la posición exacta del inicio del ataque. La recuperación completa llevó unos 4 minutos, de las 21:27 a las 21:30. Una limitación del laboratorio es que no hay pedidos reales realizados después del ataque; en un caso real habría que reconciliar los pedidos entre el ataque y la contención con los correos de confirmación, la pasarela de pago y el log de la aplicación.
 
 
 ## 5. Notificación y organismos de respuesta (15 %)
@@ -778,18 +1046,14 @@ En el caso, Mercado Norte contactaría con INCIBE-CERT para apoyo y coordinació
 
 ### 7.2 Herramientas utilizadas y resultados
 
-| Herramienta | Para qué se usó | Resultado (a completar con el laboratorio) |
+| Herramienta | Para qué se usó | Resultado |
 |---|---|---|
-| gitleaks (hook y escaneo) | Bloquear secretos en commits y buscarlos en el historial | Commit bloqueado; secreto detectado en el repositorio |
-| trufflehog (opcional) | Segundo escáner del historial | Coincidencia con gitleaks |
-| `monitor.py` (Python) | Detectar días anómalos de actividad | Día del ataque marcado; resultados con factores 2, 3 y 5 |
-| MariaDB y cliente `mysql` | Laboratorio y ataque simulado | Tabla de actividad y comandos de ataque |
-| `mysqlbinlog` | Reconstruir cambios y recuperación a un punto en el tiempo | Extracto con DELETE y UPDATE; BD restaurada |
-| `git log`, `git show` | Analizar el commit con la contraseña | Fecha y autor del commit; ventana de exposición |
-| `Get-FileHash` (PowerShell) | Calcular el SHA-256 de las evidencias | Hashes registrados en la cadena de custodia |
-| Wireshark | Captura de tráfico del ataque simulado | Tráfico al puerto 3306 desde la IP del atacante |
-| AbuseIPDB, VirusTotal, Shodan | OSINT de la IP sospechosa | Reputación y datos de la IP ficticia |
-| `mysqldump` | Copia de seguridad previa al ataque | Base para la restauración |
+| Hook pre-commit del agente de seguridad | Bloquear commits con credenciales escritas en el código | Commit con secretos bloqueado; commit con el secreto leído del entorno, aceptado *(confirmar con las capturas)* |
+| `monitor.py` (Python y PyMySQL) | Detectar días anómalos de actividad | 31 días analizados y 1 marcado (27/11) con los factores 2, 3 y 5. Total 6,4 veces la media, UPDATE 27,9 y DELETE 496,9; IP nueva 203.0.113.45 |
+| MariaDB y cliente `mysql` | Laboratorio y ataque simulado | BD con 200 clientes y 540 pedidos; ataque con 270 UPDATE y 200 y 80 DELETE |
+| `mariadb-dump` | Copia de seguridad previa al ataque | `backup_antiguo.sql`, 30.958 bytes |
+| `mariadb-binlog` (mysqlbinlog) | Reconstruir los cambios y recuperar a un punto en el tiempo | Extracto de 226.102 bytes con 270, 200 y 80 filas; BD restaurada a 540 pedidos y 200 clientes |
+| `Get-FileHash` (PowerShell) | Calcular el SHA-256 de las evidencias | Hashes de 12 ficheros (binlogs, índices, copia y extracto) |
 | Agente de seguridad con Ollama (extensión propia) | Revisar el código antes de subirlo y detectar credenciales | Marca los secretos de `prueba_tienda.py` *(confirmar con la captura)* |
 
 ### 7.3 Fuentes consultadas
@@ -807,4 +1071,4 @@ Pendiente de dar formato según la norma de citación que pida el curso, con fec
 - OWASP, Secrets Management Cheat Sheet.
 - AbuseIPDB, VirusTotal y Shodan, para la consulta OSINT.
 - Documentación de Ollama (ollama.com), para la API local de chat.
-- Repositorio del agente de seguridad con Ollama: (https://github.com/Javier5241/AgenteIA_RevisorCodigo).
+- Repositorio del agente de seguridad con Ollama: [ENLACE AL REPOSITORIO].
