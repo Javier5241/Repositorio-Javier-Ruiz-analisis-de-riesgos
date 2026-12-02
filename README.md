@@ -45,7 +45,6 @@ Mercado Norte S.L. es una pyme ficticia de unos 60 empleados que vende productos
 
 ### 0.2 Cronología resumida del incidente
 
-Las fechas y horas son ficticias y sirven para dar coherencia a todo el informe.
 
 | Fecha y hora | Hecho |
 |---|---|
