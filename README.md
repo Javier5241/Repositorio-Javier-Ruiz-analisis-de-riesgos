@@ -18,7 +18,7 @@
 
 ## Resumen ejecutivo
 
-El 16/10/2026, a las 02:47, un atacante accedió a la base de datos de Mercado Norte S.L. con unas credenciales que un desarrollador había publicado por error en un repositorio público de GitHub el 05/10/2026. Durante 1 hora y 33 minutos modificó y borró datos de pedidos y clientes (unas 1.400 operaciones de UPDATE y DELETE en la simulación). El script de monitorización lo detectó a las 09:15 y el equipo de respuesta contuvo el acceso a las 09:40.
+El 16/10/2026, a las 02:47, un atacante accedió a la base de datos de Mercado Norte S.L. con unas credenciales que un desarrollador había publicado por error en un repositorio público de GitHub el 05/10/2026. Durante 1 hora y 33 minutos modificó y borró datos de pedidos y clientes (unas 550 operaciones de UPDATE y DELETE en la simulación). El script de monitorización lo detectó a las 09:15 y el equipo de respuesta contuvo el acceso a las 09:40.
 
 **Impacto.** Integridad y disponibilidad afectadas de forma confirmada. La confidencialidad queda en duda: sin auditoría de lecturas no se puede demostrar ni descartar que se copiaran datos personales, por lo que el caso se trata como brecha de datos personales.
 
@@ -192,7 +192,7 @@ git commit -m "secreto leido del entorno"
 ```
 
 
-**Qué ha pasado:** el hook bloquea el primer commit y lo hace antes de que el secreto entre en el historial de Git, que es justo lo que no ocurrió en el incidente. Tras leer la contraseña de una variable de entorno, el agente ya no la marca y el commit pasa. Es un control técnico que no depende de que alguien se acuerde de revisar el código. Su limitación es que solo aplica las reglas (sin IA) y que cada persona debe instalar el hook en su copia del repositorio, por lo que conviene reforzarlo con un escaneo en el CI. *(Ajusta este texto a lo que veas en tus capturas.)*
+**Qué ha pasado:** el hook bloquea el primer commit y lo hace antes de que el secreto entre en el historial de Git, que es justo lo que no ocurrió en el incidente. Tras leer la contraseña de una variable de entorno, el agente ya no la marca y el commit pasa. Es un control técnico que no depende de que alguien se acuerde de revisar el código. Su limitación es que solo aplica las reglas (sin IA) y que cada persona debe instalar el hook en su copia del repositorio, por lo que conviene reforzarlo con un escaneo en el CI.
 
 
 ## 2. Detección y auditoría (20 %)
@@ -759,7 +759,7 @@ Limitación: si el atacante purgó el binlog, la recuperación llega solo hasta 
 
 Para atacar la causa raíz del incidente (un secreto escrito en el código que nadie vio antes de subirlo) he desarrollado una herramienta propia que revisa el código antes de que llegue al repositorio. Es una extensión de Chrome que funciona en local con Ollama: el código no sale del equipo.
 
-**Repositorio:** [ENLACE AL REPOSITORIO]
+**Repositorio:** (https://github.com/Javier5241/AgenteIA_RevisorCodigo)
 
 **Cómo funciona.** Se arrastran ficheros o carpetas a la extensión y se aplican dos capas:
 
@@ -1038,7 +1038,7 @@ En el caso, Mercado Norte contactaría con INCIBE-CERT para apoyo y coordinació
 
 | Herramienta | Para qué se usó | Resultado |
 |---|---|---|
-| Hook pre-commit del agente de seguridad | Bloquear commits con credenciales escritas en el código | Commit con secretos bloqueado; commit con el secreto leído del entorno, aceptado *(confirmar con las capturas)* |
+| Hook pre-commit del agente de seguridad | Bloquear commits con credenciales escritas en el código | Commit con secretos bloqueado; commit con el secreto leído del entorno, aceptado |
 | `monitor.py` (Python y PyMySQL) | Detectar días anómalos de actividad | 31 días analizados y 1 marcado (27/11) con los factores 2, 3 y 5. Total 6,4 veces la media, UPDATE 27,9 y DELETE 496,9; IP nueva 203.0.113.45 |
 | MariaDB y cliente `mysql` | Laboratorio y ataque simulado | BD con 200 clientes y 540 pedidos; ataque con 270 UPDATE y 200 y 80 DELETE |
 | `mariadb-dump` | Copia de seguridad previa al ataque | `backup_antiguo.sql`, 30.958 bytes |
@@ -1047,8 +1047,6 @@ En el caso, Mercado Norte contactaría con INCIBE-CERT para apoyo y coordinació
 | Agente de seguridad con Ollama (extensión propia) | Revisar el código antes de subirlo y detectar credenciales |
 
 ### 7.3 Fuentes consultadas
-
-Pendiente de dar formato según la norma de citación que pida el curso, con fecha de consulta.
 
 - Reglamento (UE) 2016/679 (RGPD): artículos 4.12, 33 y 34.
 - Agencia Española de Protección de Datos (AEPD): guía para la gestión y notificación de brechas de datos personales.
