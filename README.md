@@ -2,7 +2,7 @@
 
 *Gestión de un incidente: filtración de datos por acceso indebido a la base de datos*
 
-**Autor/a:** Javier Ruiz 
+**Autor:** Javier Ruiz 
 
 ## Índice
 
