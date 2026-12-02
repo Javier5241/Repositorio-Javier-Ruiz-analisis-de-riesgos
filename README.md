@@ -2,7 +2,7 @@
 
 *Gestión de un incidente: filtración de datos por acceso indebido a la base de datos*
 
-**Autor/a:** [Nombre y apellidos] · **Curso:** [Curso] · **Fecha de entrega:** [Fecha]
+**Autor/a:** Javier Ruiz 
 
 ## Índice
 
